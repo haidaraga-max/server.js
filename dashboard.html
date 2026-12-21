@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Attendance Smart Dashboard</title>
+<style>
+  :root{
+    --bg:#0f1419;--panel:#1a2129;--panel2:#232c36;--line:#2f3a46;
+    --txt:#e6edf3;--muted:#8b98a5;--accent:#3b82f6;--ok:#22c55e;
+    --warn:#f59e0b;--danger:#ef4444;--info:#60a5fa
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--txt);min-height:100vh;
+    padding-bottom:calc(24px + env(safe-area-inset-bottom))
+  }
+  header{
+    display:flex;align-items:center;gap:10px;padding:12px 16px;
+    background:var(--panel);border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:50;flex-wrap:wrap
+  }
+  header h1{font-size:15px;margin:0;font-weight:700}
+  .nav-link{
+    text-decoration:none;color:var(--txt);background:var(--panel2);
+    border:1px solid var(--line);padding:6px 12px;border-radius:8px;
+    font-size:12px;font-weight:600
+  }
+  .nav-link:hover{border-color:var(--accent)}
+  #syncInfo{margin-left:auto;font-size:12px;color:var(--muted)}
+  main{max-width:1400px;margin:0 auto;padding:12px}
+
+  .kpi-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+    gap:10px;margin-bottom:12px
+  }
+  .kpi-card{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:12px
+  }
+  .kpi-card span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .kpi-card b{display:block;font-size:20px;margin-top:4px;color:var(--accent)}
+  .kpi-card.ok b{color:var(--ok)}
+  .kpi-card.warn b{color:var(--warn)}
+
+  .toolbar{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:12px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center
+  }
+  .search-wrap{position:relative;flex:1;min-width:220px}
+  .search-wrap input{
+    width:100%;padding:10px 34px 10px 12px;border-radius:8px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:14px
+  }
+  #clearSearch{
+    position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    background:none;border:none;color:var(--muted);cursor:pointer;
+    font-size:15px;padding:4px 6px
+  }
+  select,button{
+    padding:10px 12px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--txt);font-size:13px;font-weight:500;cursor:pointer
+  }
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.ok{background:var(--ok);border-color:var(--ok);color:#062312;font-weight:700}
+
+  .legend{
+    display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);
+    margin-bottom:10px;align-items:center
+  }
+  .chip{display:inline-flex;align-items:center;gap:5px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .dot.c{background:#14532d;border:1px solid #22c55e}
+  .dot.i{background:#1e3a8a;border:1px solid #60a5fa}
+  .dot.o{background:#7c2d12;border:1px solid #fb923c}
+  .dot.n{background:#1e262f;border:1px solid #384656}
+
+  .card{
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:12px
+  }
+  .table-wrap{
+    overflow:auto;max-height:68vh;border:1px solid var(--line);
+    border-radius:10px;-webkit-overflow-scrolling:touch
+  }
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{border-bottom:1px solid var(--line);border-right:1px solid #242d37;padding:6px;text-align:center;white-space:nowrap}
+  th{
+    background:var(--panel2);color:var(--muted);font-weight:600;
+    position:sticky;top:0;z-index:10
+  }
+  th.sticky-col,td.sticky-col{
+    position:sticky;left:0;z-index:11;background:var(--panel);text-align:left
+  }
+  th.sticky-col{z-index:12;background:var(--panel2)}
+  td.sticky-col.emp-col{min-width:170px;max-width:220px}
+  td.sum-col{font-weight:700;background:#161d24}
+  td.sum-col.full-days{color:#86efac;background:#10291a}
+
+  .day-cell{
+    min-width:34px;height:30px;border-radius:5px;font-weight:600;
+    font-size:11px;cursor:pointer;transition:transform .08s
+  }
+  .day-cell:hover{transform:scale(1.08);outline:1px solid var(--txt)}
+  .day-cell.c{background:#14532d;color:#bbf7d0}
+  .day-cell.i{background:#1e3a8a;color:#bfdbfe}
+  .day-cell.o{background:#7c2d12;color:#fed7aa}
+  .day-cell.n{background:#182028;color:#64748b}
+
+  .badge{
+    background:rgba(59,130,246,.18);color:#93c5fd;border:1px solid rgba(59,130,246,.35);
+    padding:1px 6px;border-radius:99px;font-size:10px;margin-left:4px
+  }
+  .badge.admin{
+    background:rgba(34,197,94,.2);color:#86efac;border-color:rgba(34,197,94,.45);
+    font-weight:700
+  }
+  .sub{font-size:11px;color:var(--muted)}
+
+  .detail-bar{
+    margin-top:10px;padding:10px 12px;border-radius:10px;
+    background:var(--panel2);border:1px solid var(--line);font-size:13px;
+    display:none
+  }
+  .empty-state{padding:28px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📊 Smart Attendance Dashboard</h1>
+  <a class="nav-link" href="/index.html">📷 Camera & Register</a>
+  <span id="syncInfo">Loading database…</span>
+</header>
+
+<main>
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <input id="smartSearch" type="search" placeholder="Smart search: name, ID, dept, 'admin', 'complete', 'in only', 'out only', 'absent'…">
+      <button id="clearSearch" title="Clear search">✕</button>
+    </div>
+    <select id="monthSelect"></select>
+    <select id="statusFilter">
+      <option value="all">All Statuses</option>
+      <option value="complete">Has Full Days</option>
+      <option value="partial">Has In/Out Only</option>
+      <option value="absent">Zero Full Days</option>
+    </select>
+    <button id="btnRefresh" class="primary">↻ Refresh</button>
+    <button id="btnCsv" class="ok">⬇ Export CSV</button>
+  </div>
+
+  <div class="legend">
+    <span class="chip"><i class="dot c"></i> <b>C</b> = Full Day (In + Out)</span>
+    <span class="chip"><i class="dot i"></i> <b>I</b> = Check-In Only</span>
+    <span class="chip"><i class="dot o"></i> <b>O</b> = Check-Out Only</span>
+    <span class="chip"><i class="dot n"></i> <b>·</b> = No Punch</span>
+    <span class="sub">· Click any day cell to inspect exact In/Out times</span>
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table id="matrixTable">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="detail-bar" id="detailBar"></div>
+  </div>
+</main>
+
+<script>
+const DEFAULT_HOST = (window.location.hostname && window.location.protocol.startsWith('http'))
+  ? window.location.hostname : '127.0.0.1';
+const BASE_ORIGIN = `http://${DEFAULT_HOST}:3000`;
+const LS_BACKUP = 'empFaceBackup_Final';
+
+let employees = [];
+let attendance = [];
+
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+function currentYM() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+}
+
+function isGeneralAdminName(name) {
+  const n = String(name || '').trim().toLowerCase();
+  return n === 'admin' || n === 'general admin';
+}
+
+function isEmployeeAdmin(emp) {
+  if (!emp) return false;
+  return isGeneralAdminName(emp.name) || emp.isAdmin === true;
+}
+
+async function loadDatabase() {
+  let loadedFromServer = false;
+
+  try {
+    const res = await fetch(`${BASE_ORIGIN}/api/db`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.employees) && Array.isArray(data.attendance)) {
+        const deletedSet = new Set(Array.isArray(data.deletedIds) ? data.deletedIds : []);
+        employees = data.employees.filter(e => e && !deletedSet.has(e.id));
+        attendance = data.attendance.filter(a => a && !deletedSet.has(a.empId));
+        loadedFromServer = true;
+      }
+    }
+  } catch (_) {}
+
+  if (!loadedFromServer) {
+    try {
+      const raw = localStorage.getItem(LS_BACKUP);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        employees = parsed.employees || [];
+        attendance = parsed.attendance || [];
+      }
+    } catch (_) {}
+  }
+
+  populateMonths();
+  renderAll();
+  const timeStr = new Date().toLocaleTimeString();
+  $('#syncInfo').textContent = loadedFromServer
+    ? `✅ Live DB (${employees.length} emp · ${attendance.length} rec) · ${timeStr}`
+    : `⚠️ Local cache (${employees.length} emp · ${attendance.length} rec)`;
+}
+
+function populateMonths() {
+  const sel = $('#monthSelect');
+  const prev = sel.value;
+  const set = new Set(attendance.map(a => a.month).filter(Boolean));
+  set.add(currentYM());
+  const sorted = [...set].sort().reverse();
+  sel.innerHTML = sorted.map(m => `<option value="${m}">${m}</option>`).join('');
+  if (prev && set.has(prev)) sel.value = prev;
+  else sel.value = currentYM();
+}
+
+function getFilteredEmployees() {
+  const q = ($('#smartSearch').value || '').toLowerCase().trim();
+  const month = $('#monthSelect').value || currentYM();
+  const statusFilter = $('#statusFilter').value;
+  const [y, m] = month.split('-').map(Number);
+  const daysInMonth = new Date(y, m, 0).getDate();
+
+  const terms = q.split(/\s+/).filter(Boolean);
+
+  return employees
+    .map(emp => {
+      let fullDays = 0;
+      let partialDays = 0;
+      let totalPunches = 0;
+      const dayMap = {};
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${month}-${pad(d)}`;
+        const rec = attendance.find(a => a.empId === emp.id && a.date === dateStr);
+        const hasIn = Boolean(rec && rec.checkIn);
+        const hasOut = Boolean(rec && rec.checkOut);
+        if (hasIn) totalPunches++;
+        if (hasOut) totalPunches++;
+
+        let code = 'n', label = '·', statusText = 'No Punch';
+        if (hasIn && hasOut) {
+          code = 'c'; label = 'C'; statusText = 'Complete'; fullDays++;
+        } else if (hasIn) {
+          code = 'i'; label = 'I'; statusText = 'In Only'; partialDays++;
+        } else if (hasOut) {
+          code = 'o'; label = 'O'; statusText = 'Out Only'; partialDays++;
+        }
+        dayMap[d] = {
+          date: dateStr,
+          checkIn: rec?.checkIn || null,
+          checkOut: rec?.checkOut || null,
+          code,
+          label,
+          statusText
+        };
+      }
+
+      const adminFlag = isEmployeeAdmin(emp);
+      const searchableBlob = [
+        emp.name || '',
+        emp.id || '',
+        emp.dept || '',
+        month,
+        adminFlag ? 'admin administrator' : '',
+        fullDays > 0 ? 'complete full working' : 'absent zero',
+        partialDays > 0 ? 'partial in only out only' : ''
+      ].join(' ').toLowerCase();
+
+      const matchesTerms = terms.every(t => searchableBlob.includes(t));
+      let matchesStatus = true;
+      if (statusFilter === 'complete') matchesStatus = fullDays > 0;
+      else if (statusFilter === 'partial') matchesStatus = partialDays > 0;
+      else if (statusFilter === 'absent') matchesStatus = fullDays === 0;
+
+      return {
+        emp,
+        adminFlag,
+        fullDays,
+        partialDays,
+        totalPunches,
+        dayMap,
+        visible: matchesTerms && matchesStatus
+      };
+    })
+    .filter(item => item.visible);
+}
+
+function renderAll() {
+  const month = $('#monthSelect').value || currentYM();
+  const [y, m] = month.split('-').map(Number);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const rows = getFilteredEmployees();
+
+  const sumFullDays = rows.reduce((acc, r) => acc + r.fullDays, 0);
+  const sumPartial = rows.reduce((acc, r) => acc + r.partialDays, 0);
+  const sumPunches = rows.reduce((acc, r) => acc + r.totalPunches, 0);
+  const activeWorkers = rows.filter(r => r.fullDays > 0 || r.partialDays > 0).length;
+
+  $('#kpiGrid').innerHTML = `
+    <div class="kpi-card"><span>Matching Employees</span><b>${rows.length} / ${employees.length}</b></div>
+    <div class="kpi-card ok"><span>Sum of Working Days</span><b>${sumFullDays}</b></div>
+    <div class="kpi-card warn"><span>Partial Days (In/Out)</span><b>${sumPartial}</b></div>
+    <div class="kpi-card"><span>Active This Month</span><b>${activeWorkers}</b></div>
+    <div class="kpi-card"><span>Total Punches</span><b>${sumPunches}</b></div>
+  `;
+
+  const thead = $('#matrixTable thead');
+  const tbody = $('#matrixTable tbody');
+
+  let dayHeaders = '';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const wd = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][new Date(y, m - 1, d).getDay()];
+    dayHeaders += `<th>${d}<div class="sub">${wd}</div></th>`;
+  }
+
+  thead.innerHTML = `
+    <tr>
+      <th class="sticky-col">Employee</th>
+      <th>Dept</th>
+      <th>Working Days</th>
+      <th>Partial</th>
+      ${dayHeaders}
+    </tr>
+  `;
+
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="${daysInMonth + 4}" class="empty-state">No employees match your search or filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => {
+    let cellsHtml = '';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const info = r.dayMap[d];
+      const title = `${r.emp.name} (${info.date}) — In: ${info.checkIn || '—'} | Out: ${info.checkOut || '—'}`;
+      cellsHtml += `
+        <td>
+          <button type="button" class="day-cell ${info.code}" title="${title}"
+            data-emp="${encodeURIComponent(r.emp.name)}"
+            data-id="${encodeURIComponent(r.emp.id)}"
+            data-date="${info.date}"
+            data-in="${info.checkIn || '—'}"
+            data-out="${info.checkOut || '—'}"
+            data-status="${info.statusText}">${info.label}</button>
+        </td>`;
+    }
+
+    const adminBadge = r.adminFlag ? `<span class="badge admin">ADMIN</span>` : '';
+
+    return `
+      <tr>
+        <td class="sticky-col emp-col">
+          <b>${escapeHtml(r.emp.name)}</b>${adminBadge}
+          <span class="badge">${escapeHtml(r.emp.id)}</span>
+        </td>
+        <td>${escapeHtml(r.emp.dept || '-')}</td>
+        <td class="sum-col full-days">${r.fullDays}</td>
+        <td class="sum-col">${r.partialDays}</td>
+        ${cellsHtml}
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('.day-cell').forEach(btn => {
+    btn.onclick = () => {
+      const bar = $('#detailBar');
+      bar.style.display = 'block';
+      bar.innerHTML = `
+        <b>${decodeURIComponent(btn.dataset.emp)}</b>
+        <span class="badge">${decodeURIComponent(btn.dataset.id)}</span>
+        — Date: <b>${btn.dataset.date}</b> |
+        Status: <b>${btn.dataset.status}</b> |
+        Check-In: <b>${btn.dataset.in}</b> |
+        Check-Out: <b>${btn.dataset.out}</b>
+      `;
+    };
+  });
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function exportCsv() {
+  const month = $('#monthSelect').value || currentYM();
+  const [y, m] = month.split('-').map(Number);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const rows = getFilteredEmployees();
+
+  const header = ['Employee ID', 'Name', 'Role', 'Department', 'Month', 'Working Days (Full)', 'Partial Days'];
+  for (let d = 1; d <= daysInMonth; d++) header.push(`${month}-${pad(d)}`);
+
+  const lines = [header.join(',')];
+  for (const r of rows) {
+    const line = [
+      `"${r.emp.id}"`,
+      `"${r.emp.name.replace(/"/g, '""')}"`,
+      `"${r.adminFlag ? 'Admin' : 'Employee'}"`,
+      `"${(r.emp.dept || '').replace(/"/g, '""')}"`,
+      month,
+      r.fullDays,
+      r.partialDays
+    ];
+    for (let d = 1; d <= daysInMonth; d++) {
+      const info = r.dayMap[d];
+      const val = info.checkIn || info.checkOut
+        ? `${info.checkIn || '-'} / ${info.checkOut || '-'}`
+        : '';
+      line.push(`"${val}"`);
+    }
+    lines.push(line.join(','));
+  }
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `attendance_${month}.csv`;
+  a.click();
+}
+
+$('#smartSearch').oninput = renderAll;
+$('#clearSearch').onclick = () => { $('#smartSearch').value = ''; renderAll(); };
+$('#monthSelect').onchange = renderAll;
+$('#statusFilter').onchange = renderAll;
+$('#btnRefresh').onclick = loadDatabase;
+$('#btnCsv').onclick = exportCsv;
+
+loadDatabase();
+setInterval(() => {
+  if (document.visibilityState === 'visible') {
+    loadDatabase();
+  }
+}, 3000);
+</script>
+</body>
+</html>
