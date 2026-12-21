@@ -1,0 +1,2227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Employee Face Attendance</title>
+<style>
+  :root{
+    --bg:#0b1017;
+    --bg-elev:#0f1722;
+    --panel:rgba(20,29,42,0.88);
+    --panel-solid:#141d2a;
+    --panel2:rgba(30,42,59,0.78);
+    --panel2-solid:#1e2a3b;
+    --line:rgba(148,163,184,0.18);
+    --line-strong:rgba(148,163,184,0.32);
+    --txt:#f1f5f9;
+    --muted:#94a3b8;
+    --accent:#3b82f6;
+    --accent-glow:rgba(59,130,246,0.28);
+    --ok:#22c55e;
+    --ok-glow:rgba(34,197,94,0.22);
+    --warn:#f59e0b;
+    --danger:#ef4444;
+    --radius-lg:16px;
+    --radius-md:12px;
+    --radius-sm:9px;
+    --shadow:0 12px 32px rgba(0,0,0,0.35);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;overflow-x:hidden}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 500px at 12% -8%, rgba(59,130,246,0.16), transparent 60%),
+      radial-gradient(750px 480px at 92% 4%, rgba(34,197,94,0.10), transparent 58%),
+      var(--bg);
+    color:var(--txt);
+    min-height:100vh;
+    padding-bottom:calc(18px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+
+  header{
+    display:flex;align-items:center;gap:10px;padding:11px 16px;
+    background:rgba(15,23,34,0.82);backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:50;
+  }
+  .brand-dot{
+    width:9px;height:9px;border-radius:99px;
+    background:var(--ok);box-shadow:0 0 10px var(--ok);flex:0 0 auto;
+  }
+  header h1{font-size:15px;margin:0;font-weight:700;letter-spacing:-0.01em}
+  #dbStatus{
+    font-size:11px;font-weight:600;color:#cbd5e1;margin-left:auto;text-align:right;
+    padding:4px 10px;border-radius:99px;background:var(--panel2);
+    border:1px solid var(--line);font-variant-numeric:tabular-nums;
+  }
+
+  .tabs{
+    display:flex;gap:6px;padding:6px 10px;
+    background:rgba(15,23,34,0.78);backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+    position:sticky;top:49px;z-index:49;
+  }
+  .tab{
+    flex:1;padding:10px 8px;cursor:pointer;border:1px solid transparent;
+    background:transparent;color:var(--muted);font-size:12.5px;font-weight:600;
+    border-radius:var(--radius-sm);min-height:40px;min-width:0;
+    transition:all .18s ease;
+  }
+  .tab:hover{color:var(--txt);background:rgba(255,255,255,0.04)}
+  .tab.active{
+    color:#fff;background:linear-gradient(180deg,rgba(59,130,246,0.28),rgba(59,130,246,0.12));
+    border-color:rgba(96,165,250,0.45);box-shadow:0 4px 16px rgba(59,130,246,0.18);
+  }
+
+  main{padding:12px;max-width:1120px;margin:0 auto}
+  .view{display:none;animation:fadeView .18s ease}
+  .view.active{display:block}
+  @keyframes fadeView{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+  .stack{display:flex;flex-direction:column;gap:12px}
+  @media(min-width:900px){.stack{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}}
+
+  .card{
+    background:var(--panel);backdrop-filter:blur(12px);
+    border:1px solid var(--line);border-radius:var(--radius-lg);
+    padding:14px;min-width:0;box-shadow:var(--shadow);
+  }
+  .card h2{
+    font-size:11.5px;margin:0 0 12px;font-weight:700;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.08em;
+    display:flex;align-items:center;gap:6px;
+  }
+  .card h2::before{
+    content:"";width:4px;height:12px;border-radius:99px;background:var(--accent);
+  }
+
+  .banner-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .banner{
+    flex:1;min-width:0;padding:9px 12px;background:var(--panel);
+    border:1px solid rgba(245,158,11,0.3);border-radius:var(--radius-md);
+    font-size:12px;font-weight:600;color:#fcd34d;display:flex;align-items:center;
+    min-height:40px;box-shadow:0 4px 16px rgba(0,0,0,0.2);
+  }
+  .banner.ready{border-color:rgba(34,197,94,0.35);color:#86efac}
+
+  .btn-admin-toggle{
+    flex:0 0 auto;padding:9px 14px;font-size:12px;font-weight:700;
+    border-radius:var(--radius-md);border:1px solid rgba(245,158,11,0.35);
+    background:var(--panel);color:#fcd34d;cursor:pointer;min-height:40px;min-width:0;
+    display:flex;align-items:center;gap:6px;transition:all .18s ease;
+  }
+  .btn-admin-toggle:hover{transform:translateY(-1px)}
+  .btn-admin-toggle.unlocked{
+    color:#86efac;border-color:rgba(34,197,94,0.55);
+    background:rgba(34,197,94,0.12);box-shadow:0 0 18px var(--ok-glow);
+  }
+
+  .stage{
+    position:relative;width:100%;aspect-ratio:4/3;border-radius:14px;
+    overflow:hidden;background:#03060a;margin-bottom:10px;
+    border:1px solid var(--line-strong);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.04);
+  }
+  .stage::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+    box-shadow:inset 0 0 42px rgba(0,0,0,0.55);
+  }
+  .stage video{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;transform:scaleX(-1);z-index:1;will-change:transform;
+  }
+  .stage canvas{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;transform:scaleX(-1);pointer-events:none;z-index:3;will-change:contents;
+  }
+  .stage .ph{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-size:13px;font-weight:500;text-align:center;
+    padding:20px;z-index:4;background:radial-gradient(circle at center,rgba(30,41,59,0.45),rgba(2,6,23,0.9));
+  }
+  .flash{
+    position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;
+    z-index:5;transition:opacity .14s ease;
+  }
+  .flash.on{opacity:.78;transition:none}
+
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  label{font-size:11.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:5px;letter-spacing:.02em}
+  input,select{
+    width:100%;padding:11px 13px;border-radius:var(--radius-sm);
+    border:1px solid var(--line);background:var(--panel2-solid);color:var(--txt);
+    font-size:14.5px;-webkit-appearance:none;transition:border-color .16s,box-shadow .16s;
+  }
+  input:focus,select:focus{
+    outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);
+  }
+  input::placeholder{color:#64748b}
+
+  .auto-toggle{
+    display:flex;align-items:center;gap:10px;padding:9px 12px;
+    border-radius:var(--radius-sm);border:1px solid var(--line);
+    background:var(--panel2);color:var(--txt);font-size:13px;font-weight:500;
+    cursor:pointer;user-select:none;margin:6px 0 10px;transition:border-color .16s;
+  }
+  .auto-toggle:hover{border-color:var(--line-strong)}
+  .auto-toggle input[type="checkbox"]{
+    width:18px;height:18px;margin:0;flex:0 0 auto;
+    accent-color:var(--accent);cursor:pointer;-webkit-appearance:auto;
+  }
+
+  .admin-role-box{
+    display:none;margin-top:10px;padding:11px 13px;border-radius:var(--radius-sm);
+    border:1px solid rgba(34,197,94,0.45);
+    background:linear-gradient(135deg,rgba(34,197,94,0.12),rgba(16,185,129,0.04));
+  }
+  .admin-role-box.unlocked{display:block}
+  .admin-role-box label{
+    display:flex;align-items:center;gap:9px;margin:0;color:#dcfce7;
+    font-size:13px;font-weight:600;cursor:pointer;
+  }
+  .admin-role-box input[type="checkbox"]{
+    width:18px;height:18px;margin:0;flex:0 0 auto;
+    accent-color:var(--ok);cursor:pointer;-webkit-appearance:auto;
+  }
+
+  button{
+    padding:11px 14px;border-radius:var(--radius-sm);border:1px solid var(--line-strong);
+    background:linear-gradient(180deg,#273549,#1b2534);color:var(--txt);
+    cursor:pointer;font-size:13.5px;min-height:44px;flex:1;min-width:90px;
+    font-weight:600;transition:transform .12s ease,box-shadow .16s ease,filter .16s ease;
+  }
+  button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+  button:active:not(:disabled){transform:translateY(0);filter:brightness(0.96)}
+  button.primary{
+    background:linear-gradient(180deg,#4f8cff,#2563eb);
+    border-color:rgba(147,197,253,0.45);color:#fff;
+    box-shadow:0 6px 18px rgba(37,99,235,0.28);
+  }
+  button.danger{
+    background:linear-gradient(180deg,#f87171,#dc2626);
+    border-color:rgba(252,165,165,0.4);color:#fff;
+    box-shadow:0 6px 18px rgba(220,38,38,0.24);
+  }
+  button.ok{
+    background:linear-gradient(180deg,#34d399,#16a34a);
+    border-color:rgba(134,239,172,0.45);color:#052e16;font-weight:700;
+    box-shadow:0 6px 18px rgba(22,163,74,0.24);
+  }
+  button.warn{
+    background:linear-gradient(180deg,#fbbf24,#d97706);
+    border-color:rgba(253,230,138,0.5);color:#1c1917;font-weight:700;
+    box-shadow:0 6px 18px rgba(217,119,6,0.22);
+  }
+  button:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(85%);box-shadow:none;transform:none}
+
+  .muted{color:var(--muted);font-size:12px}
+
+  .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;margin-top:10px}
+  .photos .thumb{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden}
+  .photos img{
+    width:100%;height:100%;object-fit:cover;border-radius:10px;
+    border:1px solid var(--line-strong);display:block;
+  }
+  .photos .del-photo{
+    position:absolute;top:4px;right:4px;width:22px;height:22px;
+    min-width:22px;min-height:22px;padding:0;border-radius:99px;font-size:11px;
+    line-height:1;display:flex;align-items:center;justify-content:center;
+    background:rgba(220,38,38,0.92);border:1px solid rgba(255,255,255,0.45);
+    color:#fff;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,0.45);
+  }
+  .photos .tag{
+    position:absolute;bottom:4px;left:4px;font-size:10px;font-weight:700;
+    padding:2px 6px;border-radius:6px;background:rgba(2,6,23,0.78);
+    backdrop-filter:blur(4px);
+  }
+  .photos .tag.ok{color:#86efac}
+  .photos .empty{
+    grid-column:1/-1;color:var(--muted);font-size:12px;
+    padding:18px;text-align:center;border:1px dashed var(--line-strong);
+    border-radius:10px;background:rgba(15,23,34,0.45);
+  }
+
+  .table-wrap{
+    overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-md);
+    -webkit-overflow-scrolling:touch;background:rgba(11,16,23,0.45);
+  }
+  table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;vertical-align:middle}
+  th{
+    color:#cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:.05em;
+    font-weight:700;background:#172232;position:sticky;top:0;z-index:1;
+  }
+  tbody tr:hover td{background:rgba(59,130,246,0.06)}
+
+  .action-btns{display:flex;gap:5px;justify-content:flex-start}
+  .btn-icon{padding:6px 10px;min-height:34px;min-width:36px;font-size:13px;border-radius:8px}
+
+  .recog{
+    border:1.5px solid var(--line-strong);border-radius:var(--radius-md);
+    padding:11px 13px;background:var(--panel2);margin-top:10px;font-size:13px;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  .recog.match{border-color:rgba(34,197,94,0.65);box-shadow:0 0 20px rgba(34,197,94,0.12)}
+  .recog.unknown{border-color:rgba(245,158,11,0.65)}
+
+  .att-cell{padding:4px 8px;text-align:center;border-radius:6px;background:#1e293b;font-size:12px;font-weight:600}
+  .att-cell.in{background:rgba(20,83,45,0.85);color:#bbf7d0}
+  .att-cell.out{background:rgba(124,45,18,0.85);color:#fed7aa}
+  .att-cell.both{background:rgba(30,58,138,0.85);color:#bfdbfe}
+
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .toolbar input{flex:1;min-width:160px}
+  .toolbar select{flex:0 0 auto;width:auto;min-width:128px}
+
+  .badge{
+    background:rgba(59,130,246,0.22);color:#93c5fd;
+    border:1px solid rgba(59,130,246,0.38);border-radius:99px;
+    padding:2px 8px;font-size:11px;font-weight:700;
+  }
+  .badge.admin{
+    background:rgba(34,197,94,0.2);color:#86efac;
+    border-color:rgba(34,197,94,0.45);font-weight:700;margin-left:5px;
+  }
+
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:7px;margin-bottom:10px}
+  .kpi div{
+    background:var(--panel2);border:1px solid var(--line);padding:8px 7px;
+    border-radius:10px;font-size:10px;color:var(--muted);min-width:0;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  .kpi b{
+    display:block;font-size:13.5px;color:#60a5fa;margin-top:3px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%);
+    bottom:calc(22px + env(safe-area-inset-bottom));
+    background:rgba(15,23,34,0.94);backdrop-filter:blur(12px);
+    color:#f1f5f9;padding:11px 18px;border-radius:12px;
+    border:1px solid rgba(96,165,250,0.55);z-index:9999;font-size:13px;
+    font-weight:600;max-width:92vw;text-align:center;
+    box-shadow:0 14px 34px rgba(0,0,0,0.5);
+  }
+  .toast.err{border-color:rgba(248,113,113,0.7);color:#fecaca}
+  .toast.ok{border-color:rgba(74,222,128,0.7);color:#bbf7d0}
+
+  .month-nav{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;margin-bottom:10px;width:100%}
+  .month-nav button{flex:0 0 auto;width:auto;min-width:44px;min-height:42px;padding:8px 10px;font-size:13px}
+  .month-nav select{flex:1 1 auto;width:auto;min-width:0;min-height:42px;padding:8px 10px;font-size:14px}
+
+  .admin-only{display:none}
+  .admin-only.unlocked{display:block}
+  .edit-banner{
+    display:none;align-items:center;justify-content:space-between;gap:8px;
+    padding:9px 12px;margin-bottom:12px;border-radius:var(--radius-sm);
+    background:rgba(59,130,246,0.16);border:1px solid rgba(96,165,250,0.5);
+    font-size:12px;font-weight:600;color:#bfdbfe;
+  }
+  .edit-banner.active{display:flex}
+
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(2,6,23,0.78);
+    display:none;align-items:center;justify-content:center;padding:16px;
+    z-index:10000;backdrop-filter:blur(8px);
+  }
+  .modal-backdrop.open{display:flex}
+  .modal-card{
+    background:linear-gradient(180deg,#182334,#101824);
+    border:1px solid var(--line-strong);border-radius:20px;
+    max-width:370px;width:100%;padding:22px;text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,0.72);animation:popIn .16s ease-out;
+  }
+  .modal-card.warn-border{border-color:rgba(245,158,11,0.65)}
+  @keyframes popIn{from{transform:scale(.93);opacity:0}to{transform:scale(1);opacity:1}}
+  .modal-avatar{
+    width:124px;height:124px;border-radius:50%;object-fit:cover;
+    border:3px solid var(--warn);margin:10px auto 12px;display:block;
+    background:var(--panel2);box-shadow:0 8px 24px rgba(0,0,0,0.45);
+  }
+  .modal-title{font-size:17px;font-weight:700;color:var(--warn);margin:0 0 6px}
+  .modal-name{font-size:19px;font-weight:700;color:var(--txt);margin:4px 0}
+  .modal-meta{font-size:13px;color:var(--muted);margin-bottom:12px}
+  .modal-msg{
+    font-size:13.5px;color:var(--txt);background:var(--panel2);
+    border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:14px;
+  }
+
+  .admin-login-tabs{
+    display:flex;gap:4px;padding:4px;border-radius:10px;
+    background:rgba(11,16,23,0.65);border:1px solid var(--line);margin-bottom:14px;
+  }
+  .admin-login-tab{
+    flex:1;padding:8px 6px;font-size:12px;font-weight:600;background:none;border:none;
+    color:var(--muted);border-radius:7px;cursor:pointer;min-height:34px;box-shadow:none;
+  }
+  .admin-login-tab.active{color:#fff;background:var(--accent)}
+  .admin-pane{display:none} .admin-pane.active{display:block}
+  .admin-cam-stage{
+    position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;
+    overflow:hidden;background:#000;margin-bottom:10px;border:1px solid var(--line-strong);
+  }
+  .admin-cam-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .admin-cam-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);pointer-events:none}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="brand-dot" aria-hidden="true"></span>
+  <h1>Face Attendance</h1>
+  <span id="dbStatus">loading…</span>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="register">Register</button>
+  <button class="tab" data-tab="attendance">Attendance</button>
+  <button class="tab" data-tab="records">Records</button>
+</nav>
+
+<main>
+
+<div class="banner-row">
+  <div id="modelStatus" class="banner">⏳ Loading Face AI…</div>
+  <button id="btnAdminMode" class="btn-admin-toggle">🔒 Admin Mode</button>
+</div>
+
+<section class="view active" id="view-register">
+  <div class="stack">
+    <div class="card">
+      <h2>Capture Employee Photos</h2>
+      <div class="stage" id="regStage">
+        <video id="regVideo" autoplay playsinline muted></video>
+        <canvas id="regCanvas"></canvas>
+        <div class="flash" id="regFlash"></div>
+        <div class="ph" id="regPlaceholder">Tap "Start Camera"</div>
+      </div>
+      <label class="auto-toggle">
+        <input type="checkbox" id="regAutoDetect">
+        <span>Auto Detect (auto open camera &amp; capture)</span>
+      </label>
+      <div class="row">
+        <button id="regStart" class="primary">Start Camera</button>
+        <button id="regCapture" disabled>📸 Capture</button>
+      </div>
+      <div class="muted" id="regCount">0 photos (need 5+)</div>
+      <div class="photos" id="regPhotos">
+        <div class="empty">Photos appear here</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Employee Details</h2>
+      <div id="editModeBanner" class="edit-banner">
+        <span id="editModeLabel">🔓 Admin Edit Mode</span>
+        <button type="button" id="btnCancelEdit" style="min-height:28px;padding:4px 10px;font-size:11px;min-width:auto;flex:0 0 auto">Exit Edit</button>
+      </div>
+      <label>Full Name</label>
+      <input id="empName" placeholder="e.g. Sarah Johnson (or Admin)">
+      <div style="height:9px"></div>
+      <label>Employee ID</label>
+      <input id="empId" placeholder="e.g. EMP-001">
+      <div style="height:9px"></div>
+      <label>Department (optional)</label>
+      <input id="empDept" placeholder="e.g. Engineering">
+
+      <div class="admin-role-box" id="adminRoleBox">
+        <label>
+          <input type="checkbox" id="empIsAdmin">
+          <span>🛡️ Grant Admin Privilege (Face Login access)</span>
+        </label>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <button id="saveEmp" class="ok" disabled>💾 Save</button>
+        <button id="resetEmp">Reset</button>
+      </div>
+
+      <div class="admin-only" id="adminControlsArea" style="margin-top:14px">
+        <div style="border:1px solid rgba(34,197,94,0.5);border-radius:14px;padding:13px;background:linear-gradient(180deg,rgba(34,197,94,0.11),rgba(15,23,34,0.65))">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <h2 style="color:#86efac;margin:0;font-size:11.5px">Admin Configuration &amp; Database</h2>
+            <button id="btnLockAdmin" style="min-height:28px;padding:4px 10px;font-size:11px;min-width:auto;flex:0 0 auto;border-color:rgba(134,239,172,0.5);color:#86efac;background:rgba(34,197,94,0.08)">🔒 Lock</button>
+          </div>
+          <label>Server Push URL (App → Server)</label>
+          <input id="serverUrlInput" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="http://127.0.0.1:3000/api/full-sync">
+
+          <div style="height:10px"></div>
+          <label>Change Admin Password</label>
+          <div class="row" style="margin-top:4px;margin-bottom:8px;align-items:center">
+            <input type="password" id="newAdminPassInput" autocomplete="new-password" placeholder="New password (min 4 chars)" style="flex:1;min-width:140px">
+            <button type="button" id="btnSaveAdminPass" class="primary" style="flex:0 0 auto;min-width:auto;padding:11px 14px;min-height:44px">🔑 Update</button>
+          </div>
+
+          <div class="row">
+            <button id="btnSync" class="warn">⬆️ Push Now</button>
+            <button id="btnPull" class="primary">⬇️ Pull Server</button>
+          </div>
+          <div class="row">
+            <button id="exportAll">⬇️ Backup Database</button>
+            <button id="importBtn">⬆️ Restore Database</button>
+            <input type="file" id="importFile" accept=".json" hidden>
+          </div>
+          <div id="syncStatusText" class="muted" style="color:#86efac">Admin access granted</div>
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+      <h2>Registered Employees</h2>
+      <div class="table-wrap" style="max-height:280px">
+        <table id="empTable">
+          <thead><tr><th>Name</th><th>ID</th><th>Dept</th><th>Pics</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="view-attendance">
+  <div class="stack">
+    <div class="card">
+      <h2>Live Face Scan (Search)</h2>
+      <div class="stage" id="attStage">
+        <video id="attVideo" autoplay playsinline muted></video>
+        <canvas id="attCanvas"></canvas>
+        <div class="ph" id="attPlaceholder">Tap "Start Scan"</div>
+      </div>
+      <label class="auto-toggle">
+        <input type="checkbox" id="attAutoDetect">
+        <span>Auto Detect (auto open camera &amp; scan)</span>
+      </label>
+      <div class="row">
+        <button id="attStart" class="primary">Start Scan</button>
+        <button id="attStop" disabled>Stop</button>
+      </div>
+      <div id="recogBox" class="recog">No face detected.</div>
+
+      <div class="row" id="actionRow" style="display:none;flex-direction:column;gap:6px;">
+        <div style="display:flex;gap:8px;width:100%;">
+          <button id="btnCheckIn" class="ok">✅ Check In</button>
+          <button id="btnCheckOut" class="danger">🚪 Check Out</button>
+        </div>
+        <button id="btnOverride" class="danger" style="display:none;width:100%;font-size:12px;min-height:36px;padding:6px;">
+          🚨 Emergency Override (Unlock Buttons)
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Monthly View</h2>
+      <select id="attEmpSelect" style="margin-bottom:8px"></select>
+      <div class="month-nav">
+        <button id="prevMonth" type="button" aria-label="Previous month">◀</button>
+        <select id="attMonthSelect" aria-label="Month"></select>
+        <button id="nextMonth" type="button" aria-label="Next month">▶</button>
+      </div>
+      <div class="kpi" id="attKpi"></div>
+      <div id="attGridWrap" class="table-wrap" style="max-height:420px"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="view-records">
+  <div class="card">
+    <h2>All Employees — All Months</h2>
+    <div class="toolbar">
+      <input id="searchBox" placeholder="🔍 Search name, ID, dept, month…">
+      <select id="recMonthSelect"></select>
+      <button id="refreshRec" style="flex:0 0 auto;min-width:46px">↻</button>
+    </div>
+    <div id="recSummary"></div>
+    <div class="table-wrap">
+      <table id="recTable"><thead></thead><tbody></tbody></table>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ADMIN AUTH MODAL -->
+<div class="modal-backdrop" id="adminAuthModal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-title" style="color:#60a5fa">🔒 Admin Authentication</div>
+    <p id="adminAuthSubtitle" class="muted" style="margin:4px 0 12px">Unlock administrative tools &amp; sync options</p>
+
+    <div class="admin-login-tabs">
+      <button class="admin-login-tab active" id="tabAuthPass">Password</button>
+      <button class="admin-login-tab" id="tabAuthFace">Face Login</button>
+    </div>
+
+    <div class="admin-pane active" id="paneAuthPass">
+      <label style="text-align:left">Enter Admin Password</label>
+      <input type="password" id="adminPassInput" placeholder="Enter password (default: 1234)" style="margin-bottom:12px;text-align:center">
+      <button id="btnAuthPassSubmit" class="primary" style="width:100%">Verify Password</button>
+    </div>
+
+    <div class="admin-pane" id="paneAuthFace">
+      <div class="admin-cam-stage">
+        <video id="adminAuthVideo" autoplay playsinline muted></video>
+        <canvas id="adminAuthCanvas"></canvas>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;background:rgba(0,0,0,0.5)" id="adminCamPh">Loading scanner…</div>
+      </div>
+      <div id="adminFaceStatus" class="muted" style="margin-bottom:10px">Scan General Admin or authorized Admin face</div>
+      <button id="btnAuthFaceScan" class="primary" style="width:100%">Start Face Scan</button>
+    </div>
+
+    <div class="row" style="margin-top:14px;margin-bottom:0">
+      <button id="btnAuthCancel" style="width:100%">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Already Registered Popup Modal -->
+<div class="modal-backdrop" id="alreadyRegModal" role="dialog" aria-modal="true">
+  <div class="modal-card warn-border">
+    <div class="modal-title">⚠️ Already Registered</div>
+    <img id="alreadyRegPhoto" class="modal-avatar" alt="Registered employee photo">
+    <div id="alreadyRegName" class="modal-name"></div>
+    <div id="alreadyRegMeta" class="modal-meta"></div>
+    <div id="alreadyRegText" class="modal-msg"></div>
+    <div class="row" style="margin:0">
+      <button id="alreadyRegEditBtn" class="primary">✎ Edit Profile</button>
+      <button id="alreadyRegCloseBtn" class="ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.min.js"></script>
+
+<script>
+/* =========================================================
+   CONFIGURATION (SERVER SYNC + FORCE DELETE)
+   ========================================================= */
+const DEFAULT_HOST = (window.location.hostname && window.location.protocol.startsWith('http'))
+  ? window.location.hostname
+  : '127.0.0.1';
+const DEFAULT_SERVER_URL = `http://${DEFAULT_HOST}:3000/api/full-sync`;
+const URL_STORAGE_KEY = 'empFaceServerUrl';
+const DELETED_STORAGE_KEY = 'empFaceDeletedIds';
+const ADMIN_PASS_KEY = 'empFaceAdminPass';
+
+let isAdminMode = false;
+let pendingAdminAction = null;
+let adminScanStream = null;
+let adminScanRunning = false;
+let adminScanPending = false;
+
+const SMOOTH_CAMERA_CONSTRAINTS = {
+  video: {
+    facingMode: 'user',
+    width: { ideal: 640 },
+    height: { ideal: 480 },
+    frameRate: { ideal: 30, max: 30 }
+  },
+  audio: false
+};
+
+function normalizeServerUrl(raw) {
+  let val = (raw || '').trim();
+  if (!val) return DEFAULT_SERVER_URL;
+  val = val.replace(/^http:\/\//i, 'http://').replace(/^https:\/\//i, 'https://');
+  if (!/^https?:\/\//i.test(val)) val = 'http://' + val;
+  return val;
+}
+
+function getServerUrl() {
+  return normalizeServerUrl(localStorage.getItem(URL_STORAGE_KEY) || DEFAULT_SERVER_URL);
+}
+
+function getDbPullUrl() {
+  const pushUrl = getServerUrl();
+  if (/\/api\/full-sync\/?$/i.test(pushUrl)) {
+    return pushUrl.replace(/\/api\/full-sync\/?$/i, '/api/db');
+  }
+  const u = new URL(pushUrl);
+  u.pathname = '/api/db';
+  u.search = '';
+  return u.toString();
+}
+
+function getAdminPassword() {
+  return localStorage.getItem(ADMIN_PASS_KEY) || '1234';
+}
+
+/* =========================================================
+   ADMIN ROLE CHECK
+   ========================================================= */
+function isGeneralAdminName(name) {
+  const n = String(name || '').trim().toLowerCase();
+  return n === 'admin' || n === 'general admin';
+}
+
+function isEmployeeAdmin(emp) {
+  if (!emp) return false;
+  return isGeneralAdminName(emp.name) || emp.isAdmin === true;
+}
+
+/* =========================================================
+   STORAGE
+   ========================================================= */
+const DB_NAME='empFaceDB_Final',DB_VER=1;
+let db;
+function openDB(){return new Promise((res,rej)=>{
+  const r=indexedDB.open(DB_NAME,DB_VER);
+  r.onupgradeneeded=e=>{const d=e.target.result;
+    if(!d.objectStoreNames.contains('employees'))
+      d.createObjectStore('employees',{keyPath:'id'});
+    if(!d.objectStoreNames.contains('attendance'))
+      d.createObjectStore('attendance',{keyPath:'id'});};
+  r.onsuccess=e=>{db=e.target.result;res(db)};
+  r.onerror=e=>rej(e.target.error);});}
+function tx(s,m='readonly'){return db.transaction(s,m).objectStore(s)}
+function dbGetAll(s){return new Promise((res,rej)=>{const q=tx(s).getAll();
+  q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function dbPut(s,v){return new Promise((res,rej)=>{const q=tx(s,'readwrite').put(v);
+  q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+function dbDel(s,k){return new Promise((res,rej)=>{const q=tx(s,'readwrite').delete(k);
+  q.onsuccess=()=>res();q.onerror=()=>rej(q.error)})}
+
+const LS_KEY='empFaceBackup_Final';
+function saveLocalBackup(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify({employees,attendance}));}catch(e){}
+}
+
+function getDeletedIds() {
+  try { return JSON.parse(localStorage.getItem(DELETED_STORAGE_KEY) || '[]'); }
+  catch(e) { return []; }
+}
+function addDeletedId(id) {
+  const set = new Set(getDeletedIds());
+  set.add(id);
+  localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify([...set]));
+}
+function removeDeletedId(id) {
+  const set = new Set(getDeletedIds());
+  set.delete(id);
+  localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify([...set]));
+}
+
+/* =========================================================
+   STATE & SMOOTH TRACER / MOTION STABILIZER
+   ========================================================= */
+let employees=[],attendance=[];
+let dbInitialized=false;
+let editingEmpId=null;
+let regStream=null, regRunning=false, regPhotos=[], regDescriptors=[];
+let regDetectPending=false, lastRegDetectTime=0, lastRegAutoSnapTime=0;
+let attStream=null, attRunning=false, selectedForAction=null, recogPending=false;
+let modelsReady=false, overrideActive=false;
+let alreadyRegEmp=null;
+
+const MATCH_THRESHOLD = 0.50;
+const STRONG_MATCH_THRESHOLD = 0.42;
+const TRACER_HOLD_MS = 450;
+const MODEL_BASE='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
+
+const tracers = {
+  reg: { target: null, current: null, lastSeen: 0, color: '#3b82f6', label: '', rafId: null },
+  att: { target: null, current: null, lastSeen: 0, color: '#22c55e', label: '', rafId: null },
+  admin: { target: null, current: null, lastSeen: 0, color: '#3b82f6', label: '', rafId: null }
+};
+
+const candidateBuffer = { empId: null, count: 0, lastStableEmp: null, lastStableTime: 0 };
+
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const pad=n=>String(n).padStart(2,'0');
+function isoDate(d){d=d||new Date();
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function ym(d){return isoDate(d).slice(0,7);}
+function toast(msg,type){const el=document.createElement('div');
+  el.className='toast'+(type?' '+type:'');el.textContent=msg;
+  document.body.appendChild(el);setTimeout(()=>el.remove(),2800);}
+function updateDbStatus(){$('#dbStatus').textContent=`${employees.length} emp · ${attendance.length} rec`;}
+function distance(a,b){let s=0;for(let i=0;i<a.length;i++){const d=a[i]-b[i];s+=d*d;}return Math.sqrt(s);}
+
+function bestMatch(desc){
+  let best=null,bestD=Infinity;
+  for(const emp of employees) {
+    if (!Array.isArray(emp.descriptors)) continue;
+    for(const d of emp.descriptors){
+      const dist=distance(desc,d);
+      if(dist<bestD){bestD=dist;best=emp;}
+    }
+  }
+  return{emp:best,dist:bestD,matched:bestD<MATCH_THRESHOLD};
+}
+
+function stabilizeRecognition(rawMatch) {
+  const now = performance.now();
+
+  if (rawMatch && rawMatch.matched && rawMatch.emp) {
+    const matchedId = rawMatch.emp.id;
+    const isStrong = rawMatch.dist <= STRONG_MATCH_THRESHOLD;
+
+    if (candidateBuffer.empId === matchedId) {
+      candidateBuffer.count += 1;
+    } else {
+      candidateBuffer.empId = matchedId;
+      candidateBuffer.count = 1;
+    }
+
+    if (isStrong || candidateBuffer.count >= 2) {
+      candidateBuffer.lastStableEmp = rawMatch.emp;
+      candidateBuffer.lastStableTime = now;
+      return { emp: rawMatch.emp, dist: rawMatch.dist, matched: true, pending: false };
+    }
+
+    if (candidateBuffer.lastStableEmp && (now - candidateBuffer.lastStableTime) < 600) {
+      return { emp: candidateBuffer.lastStableEmp, dist: rawMatch.dist, matched: true, pending: true };
+    }
+
+    return { emp: null, dist: rawMatch.dist, matched: false, pending: true };
+  }
+
+  candidateBuffer.empId = null;
+  candidateBuffer.count = 0;
+
+  if (candidateBuffer.lastStableEmp && (now - candidateBuffer.lastStableTime) < 400) {
+    return { emp: candidateBuffer.lastStableEmp, dist: Infinity, matched: true, pending: true };
+  }
+
+  candidateBuffer.lastStableEmp = null;
+  return { emp: null, dist: Infinity, matched: false, pending: false };
+}
+
+function setTracerTarget(key, box, color, label = '') {
+  const t = tracers[key];
+  if (!t) return;
+  if (!box) {
+    t.target = null;
+    return;
+  }
+  t.target = { x: box.x, y: box.y, width: box.width, height: box.height };
+  if (!t.current) {
+    t.current = { ...t.target };
+  }
+  t.lastSeen = performance.now();
+  if (color) t.color = color;
+  t.label = label;
+}
+
+function clearTracer(key) {
+  const t = tracers[key];
+  if (!t) return;
+  t.target = null;
+  t.current = null;
+  t.lastSeen = 0;
+  t.label = '';
+  if (t.rafId) {
+    cancelAnimationFrame(t.rafId);
+    t.rafId = null;
+  }
+}
+
+function startTracerLoop(key, videoEl, canvasEl, isActiveFn) {
+  const t = tracers[key];
+  if (!t) return;
+  if (t.rafId) cancelAnimationFrame(t.rafId);
+
+  const alpha = 0.34;
+  function step() {
+    if (!isActiveFn()) {
+      t.rafId = null;
+      return;
+    }
+
+    if (videoEl && canvasEl && videoEl.videoWidth > 0 && videoEl.videoHeight > 0) {
+      if (canvasEl.width !== videoEl.videoWidth || canvasEl.height !== videoEl.videoHeight) {
+        canvasEl.width = videoEl.videoWidth;
+        canvasEl.height = videoEl.videoHeight;
+      }
+      const ctx = canvasEl.getContext('2d');
+      ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+      const now = performance.now();
+      const withinHold = t.target && (now - t.lastSeen) <= TRACER_HOLD_MS;
+
+      if (withinHold && t.current) {
+        t.current.x += (t.target.x - t.current.x) * alpha;
+        t.current.y += (t.target.y - t.current.y) * alpha;
+        t.current.width += (t.target.width - t.current.width) * alpha;
+        t.current.height += (t.target.height - t.current.height) * alpha;
+
+        const { x, y, width, height } = t.current;
+        ctx.save();
+        ctx.strokeStyle = t.color;
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.strokeRect(x, y, width, height);
+
+        const corner = Math.min(18, width * 0.18, height * 0.18);
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
+        ctx.moveTo(x + width - corner, y); ctx.lineTo(x + width, y); ctx.lineTo(x + width, y + corner);
+        ctx.moveTo(x, y + height - corner); ctx.lineTo(x, y + height); ctx.lineTo(x + corner, y + height);
+        ctx.moveTo(x + width - corner, y + height); ctx.lineTo(x + width, y + height); ctx.lineTo(x + width, y + height - corner);
+        ctx.stroke();
+
+        if (t.label) {
+          ctx.translate(x + width / 2, y - 8);
+          ctx.scale(-1, 1);
+          ctx.font = '600 14px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          const tw = ctx.measureText(t.label).width + 14;
+          ctx.fillStyle = 'rgba(15, 20, 25, 0.85)';
+          ctx.fillRect(-tw / 2, -16, tw, 22);
+          ctx.fillStyle = t.color;
+          ctx.fillText(t.label, 0, 0);
+        }
+        ctx.restore();
+      } else if (t.target && (now - t.lastSeen) > TRACER_HOLD_MS) {
+        t.target = null;
+        t.current = null;
+      }
+    }
+
+    t.rafId = requestAnimationFrame(step);
+  }
+
+  t.rafId = requestAnimationFrame(step);
+}
+
+function maybeAutoOpenCameras() {
+  if (!modelsReady) return;
+  const activeTab = $('.tab.active')?.dataset.tab;
+  if (activeTab === 'register' && $('#regAutoDetect').checked && !regRunning) {
+    startRegCamera(true);
+  }
+  if (activeTab === 'attendance' && $('#attAutoDetect').checked && !attRunning) {
+    startAttCamera(true);
+  }
+}
+
+/* =========================================================
+   ADMIN MODE & PROFILE EDIT / DELETE MODE
+   ========================================================= */
+function updateEditModeUI() {
+  const banner = $('#editModeBanner');
+  const label = $('#editModeLabel');
+  if (isAdminMode && editingEmpId) {
+    banner.classList.add('active');
+    label.textContent = `🔓 Admin Edit Mode: ${editingEmpId}`;
+  } else {
+    banner.classList.remove('active');
+  }
+}
+
+function exitEditMode(clearForm = false) {
+  editingEmpId = null;
+  updateEditModeUI();
+  if (clearForm) {
+    $('#empName').value = '';
+    $('#empId').value = '';
+    $('#empDept').value = '';
+    $('#empIsAdmin').checked = false;
+    regPhotos = [];
+    regDescriptors = [];
+    renderRegPhotoList();
+    updateSaveState();
+  }
+}
+
+function loadEmployeeIntoEditMode(emp) {
+  if (!emp || !isAdminMode) return;
+  editingEmpId = emp.id;
+  $('#empName').value = emp.name;
+  $('#empId').value = emp.id;
+  $('#empDept').value = emp.dept || '';
+  $('#empIsAdmin').checked = isEmployeeAdmin(emp);
+  regPhotos = emp.photos.slice();
+  regDescriptors = emp.descriptors.slice();
+  updateEditModeUI();
+  renderRegPhotoList();
+  updateSaveState();
+  $$('.tab').forEach(x => x.classList.remove('active'));
+  $$('.view').forEach(x => x.classList.remove('active'));
+  $('.tab[data-tab="register"]').classList.add('active');
+  $('#view-register').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  toast('🔓 Admin Edit Mode: ' + emp.name, 'ok');
+}
+
+function requestAdminEditEmployee(emp) {
+  if (!emp) return;
+  if (isAdminMode) {
+    loadEmployeeIntoEditMode(emp);
+    return;
+  }
+  pendingAdminAction = () => loadEmployeeIntoEditMode(emp);
+  openAdminAuthModal('Unlock Admin Mode to edit ' + emp.name);
+}
+
+async function deleteEmployeeNow(delId) {
+  if (!delId) return;
+  const emp = employees.find(x => x.id === delId);
+  const label = emp ? `${emp.name} (${emp.id})` : delId;
+  if (!confirm(`Delete ${label} and force removal on server?`)) return;
+
+  addDeletedId(delId);
+  await dbDel('employees', delId);
+
+  const matchingAtt = attendance.filter(a => a.empId === delId);
+  for (const rec of matchingAtt) {
+    await dbDel('attendance', rec.id);
+  }
+
+  employees = employees.filter(x => x.id !== delId);
+  attendance = attendance.filter(a => a.empId !== delId);
+  if (editingEmpId === delId) exitEditMode(false);
+
+  saveLocalBackup();
+  refreshEmpTable();
+  refreshAttSelectors();
+  updateDbStatus();
+  if ($('#view-records').classList.contains('active')) renderRecords();
+  toast('🗑 Deleted & pushed to server', 'ok');
+  await syncToServer(true, true, true);
+}
+
+function requestAdminDeleteEmployee(delId) {
+  if (!delId) return;
+  if (isAdminMode) {
+    deleteEmployeeNow(delId);
+    return;
+  }
+  const emp = employees.find(x => x.id === delId);
+  pendingAdminAction = () => deleteEmployeeNow(delId);
+  openAdminAuthModal('Unlock Admin Mode to delete ' + (emp ? emp.name : delId));
+}
+
+function updateAdminModeUI() {
+  const btn = $('#btnAdminMode');
+  const area = $('#adminControlsArea');
+  const roleBox = $('#adminRoleBox');
+  if (isAdminMode) {
+    btn.textContent = '🔓 Admin Mode';
+    btn.classList.add('unlocked');
+    area.classList.add('unlocked');
+    roleBox.classList.add('unlocked');
+  } else {
+    btn.textContent = '🔒 Admin Mode';
+    btn.classList.remove('unlocked');
+    area.classList.remove('unlocked');
+    roleBox.classList.remove('unlocked');
+    $('#empIsAdmin').checked = false;
+    if (editingEmpId) {
+      exitEditMode(true);
+    }
+  }
+  updateEditModeUI();
+}
+
+function setAdminMode(unlocked) {
+  isAdminMode = unlocked;
+  updateAdminModeUI();
+  if (unlocked) {
+    toast('🔓 Admin Mode Unlocked', 'ok');
+    if (typeof pendingAdminAction === 'function') {
+      const cb = pendingAdminAction;
+      pendingAdminAction = null;
+      cb();
+    }
+  } else {
+    pendingAdminAction = null;
+    toast('🔒 Admin Mode Locked');
+  }
+}
+
+$('#btnAdminMode').onclick = () => {
+  if (isAdminMode) {
+    setAdminMode(false);
+  } else {
+    pendingAdminAction = null;
+    openAdminAuthModal();
+  }
+};
+
+$('#btnLockAdmin').onclick = () => {
+  setAdminMode(false);
+};
+
+$('#btnSaveAdminPass').onclick = () => {
+  const input = $('#newAdminPassInput');
+  const nextPass = (input.value || '').trim();
+  if (nextPass.length < 4) {
+    return toast('❌ Password must be at least 4 characters', 'err');
+  }
+  localStorage.setItem(ADMIN_PASS_KEY, nextPass);
+  toast('✅ Admin password updated', 'ok');
+};
+
+$('#btnCancelEdit').onclick = () => {
+  exitEditMode(true);
+  toast('Exited profile edit mode');
+};
+
+function openAdminAuthModal(subtitleText) {
+  $('#adminAuthSubtitle').textContent = subtitleText || 'Unlock administrative tools & sync options';
+  $('#adminAuthModal').classList.add('open');
+  $('#adminPassInput').value = '';
+  setTimeout(() => $('#adminPassInput').focus(), 250);
+}
+
+function closeAdminAuthModal() {
+  stopAdminFaceScan();
+  $('#adminAuthModal').classList.remove('open');
+}
+
+$('#btnAuthCancel').onclick = () => {
+  pendingAdminAction = null;
+  closeAdminAuthModal();
+};
+
+$('#tabAuthPass').onclick = () => {
+  $('#tabAuthPass').classList.add('active');
+  $('#tabAuthFace').classList.remove('active');
+  $('#paneAuthPass').classList.add('active');
+  $('#paneAuthFace').classList.remove('active');
+  stopAdminFaceScan();
+};
+
+$('#tabAuthFace').onclick = () => {
+  $('#tabAuthFace').classList.add('active');
+  $('#tabAuthPass').classList.remove('active');
+  $('#paneAuthFace').classList.add('active');
+  $('#paneAuthPass').classList.remove('active');
+  startAdminFaceScan();
+};
+
+$('#btnAuthPassSubmit').onclick = () => {
+  const entered = $('#adminPassInput').value;
+  if (entered === getAdminPassword()) {
+    closeAdminAuthModal();
+    setAdminMode(true);
+  } else {
+    toast('❌ Incorrect Admin Password', 'err');
+    $('#adminPassInput').value = '';
+    $('#adminPassInput').focus();
+  }
+};
+
+$('#adminPassInput').onkeydown = (e) => {
+  if (e.key === 'Enter') $('#btnAuthPassSubmit').click();
+};
+
+async function startAdminFaceScan() {
+  if (adminScanRunning) return;
+  if (!modelsReady) {
+    $('#adminFaceStatus').textContent = 'AI still loading…';
+    return;
+  }
+  const adminCount = employees.filter(isEmployeeAdmin).length;
+  $('#adminCamPh').style.display = 'none';
+  $('#adminFaceStatus').textContent = adminCount > 0
+    ? 'Scanning for authorized Admin face…'
+    : 'No Admin registered yet — use Password first';
+  try {
+    adminScanStream = await navigator.mediaDevices.getUserMedia(SMOOTH_CAMERA_CONSTRAINTS);
+    $('#adminAuthVideo').srcObject = adminScanStream;
+    await $('#adminAuthVideo').play();
+    adminScanRunning = true;
+    $('#btnAuthFaceScan').textContent = 'Stop Scanner';
+    $('#btnAuthFaceScan').className = 'danger';
+    startTracerLoop('admin', $('#adminAuthVideo'), $('#adminAuthCanvas'), () => adminScanRunning);
+    scanAdminFaceFrame();
+  } catch (e) {
+    $('#adminFaceStatus').textContent = 'Camera error: ' + e.message;
+    stopAdminFaceScan();
+  }
+}
+
+function stopAdminFaceScan() {
+  adminScanRunning = false;
+  adminScanPending = false;
+  clearTracer('admin');
+  if (adminScanStream) {
+    adminScanStream.getTracks().forEach(t => t.stop());
+    adminScanStream = null;
+  }
+  $('#adminAuthVideo').srcObject = null;
+  $('#adminCamPh').style.display = 'flex';
+  $('#btnAuthFaceScan').textContent = 'Start Face Scan';
+  $('#btnAuthFaceScan').className = 'primary';
+  const c = $('#adminAuthCanvas');
+  c.getContext('2d').clearRect(0, 0, c.width, c.height);
+}
+
+$('#btnAuthFaceScan').onclick = () => {
+  if (adminScanRunning) {
+    stopAdminFaceScan();
+    $('#adminFaceStatus').textContent = 'Scanner stopped.';
+  } else {
+    startAdminFaceScan();
+  }
+};
+
+async function scanAdminFaceFrame() {
+  if (!adminScanRunning) return;
+  const v = $('#adminAuthVideo');
+
+  if (v.readyState >= 2 && modelsReady && !adminScanPending) {
+    adminScanPending = true;
+
+    try {
+      const det = await faceapi.detectSingleFace(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 256, scoreThreshold: 0.35 }))
+                             .withFaceLandmarks().withFaceDescriptor();
+
+      if (det) {
+        const bb = det.detection.box;
+        const m = bestMatch(Array.from(det.descriptor));
+        const authorized = Boolean(m.matched && m.emp && isEmployeeAdmin(m.emp));
+
+        setTracerTarget('admin', bb, authorized ? '#22c55e' : '#ef4444', authorized ? m.emp.name : '');
+
+        if (authorized) {
+          $('#adminFaceStatus').textContent = `✅ Admin Verified: ${m.emp.name}`;
+          setTimeout(() => {
+            closeAdminAuthModal();
+            setAdminMode(true);
+          }, 450);
+          return;
+        } else if (m.matched && m.emp) {
+          $('#adminFaceStatus').textContent = `⛔ ${m.emp.name} is not an Admin`;
+        } else {
+          $('#adminFaceStatus').textContent = '⚠️ Unrecognized face';
+        }
+      } else {
+        setTracerTarget('admin', null);
+        $('#adminFaceStatus').textContent = 'Scanning for authorized Admin face…';
+      }
+    } catch (_) {}
+
+    adminScanPending = false;
+  }
+
+  if (adminScanRunning) {
+    requestAnimationFrame(scanAdminFaceFrame);
+  }
+}
+
+/* =========================================================
+   ALREADY REGISTERED POPUP MODAL
+   ========================================================= */
+function showAlreadyRegisteredPopup(emp, fallbackPhoto) {
+  alreadyRegEmp = emp;
+  const photoSrc = (Array.isArray(emp.photos) && emp.photos.length > 0)
+    ? emp.photos[0]
+    : (fallbackPhoto || '');
+  const imgEl = $('#alreadyRegPhoto');
+  if (photoSrc) {
+    imgEl.src = photoSrc;
+    imgEl.style.display = 'block';
+  } else {
+    imgEl.removeAttribute('src');
+    imgEl.style.display = 'none';
+  }
+  $('#alreadyRegName').textContent = emp.name;
+  $('#alreadyRegMeta').textContent = `ID: ${emp.id}${emp.dept ? ' · ' + emp.dept : ''}`;
+  $('#alreadyRegText').textContent = `${emp.name} is already registered in the system. Scanning has been stopped.`;
+  $('#alreadyRegModal').classList.add('open');
+}
+
+function closeAlreadyRegisteredPopup() {
+  $('#alreadyRegModal').classList.remove('open');
+  alreadyRegEmp = null;
+}
+
+$('#alreadyRegCloseBtn').onclick = closeAlreadyRegisteredPopup;
+$('#alreadyRegModal').onclick = (e) => {
+  if (e.target === $('#alreadyRegModal')) closeAlreadyRegisteredPopup();
+};
+$('#alreadyRegEditBtn').onclick = () => {
+  const emp = alreadyRegEmp;
+  closeAlreadyRegisteredPopup();
+  if (!emp) return;
+  requestAdminEditEmployee(emp);
+};
+
+/* =========================================================
+   PUSH + PULL ENGINE (CHUNKED FOR APK BRIDGE + SAFE GUARD)
+   ========================================================= */
+let isSyncing = false;
+let pendingPushEmployees = false;
+let initialPullCompleted = false;
+
+async function syncToServer(silent = true, includeEmployees = true, includeDeleted = false) {
+  if (!dbInitialized) return;
+  if (!initialPullCompleted && silent) return;
+  if (includeEmployees) pendingPushEmployees = true;
+  if (isSyncing) {
+    if (!silent) toast('⏳ Sync already running, please wait…');
+    return;
+  }
+
+  isSyncing = true;
+  const url = getServerUrl();
+  const statusEl = $('#syncStatusText');
+  const MAX_BRIDGE_BYTES = 1_100_000;
+
+  async function postJson(payload) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const result = await res.json();
+      if (!result || !result.success) {
+        throw new Error((result && result.error) || 'Invalid server response');
+      }
+      return result;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  while (true) {
+    const sendEmps = pendingPushEmployees;
+    pendingPushEmployees = false;
+
+    const deletedIds = includeDeleted ? getDeletedIds() : [];
+    const deletedSet = new Set(deletedIds);
+    const cleanAtt = attendance.filter(a => a && !deletedSet.has(a.empId));
+    const cleanEmps = employees.filter(e => e && !deletedSet.has(e.id));
+
+    if (cleanEmps.length === 0 && cleanAtt.length === 0 && deletedIds.length === 0) {
+      if (!silent) toast('⚠️ Refused to push empty database', 'err');
+      break;
+    }
+
+    try {
+      let lastResult = null;
+
+      const basePayload = { attendance: cleanAtt };
+      if (deletedIds.length > 0) basePayload.deletedIds = deletedIds;
+      lastResult = await postJson(basePayload);
+
+      if (sendEmps && cleanEmps.length > 0) {
+        let batch = [];
+        for (const emp of cleanEmps) {
+          const candidate = [...batch, emp];
+          if (batch.length > 0 && JSON.stringify({ employees: candidate }).length > MAX_BRIDGE_BYTES) {
+            lastResult = await postJson({ employees: batch });
+            batch = [emp];
+          } else {
+            batch = candidate;
+          }
+        }
+        if (batch.length > 0) {
+          lastResult = await postJson({ employees: batch });
+        }
+      }
+
+      const srvEmp = typeof lastResult?.employeesCount === 'number' ? lastResult.employeesCount : cleanEmps.length;
+      const srvAtt = typeof lastResult?.attendanceCount === 'number' ? lastResult.attendanceCount : cleanAtt.length;
+      const nowStr = new Date().toLocaleTimeString();
+      if (statusEl) {
+        statusEl.textContent = `✅ Pushed at ${nowStr} (${srvEmp} emp, ${srvAtt} rec)`;
+      }
+      if (!silent) toast(`✅ Server has ${srvEmp} emp, ${srvAtt} rec`, 'ok');
+    } catch (e) {
+      const msg = e.name === 'AbortError' ? 'Request timed out (12s)' : e.message;
+      if (statusEl) statusEl.textContent = `⚠️ Push failed: ${msg}`;
+      if (!silent) toast('❌ Push failed: ' + msg, 'err');
+      break;
+    }
+
+    if (!pendingPushEmployees) break;
+  }
+
+  isSyncing = false;
+}
+
+async function pullFromServer(silent = true) {
+  if (!dbInitialized || isSyncing) return;
+  const pullUrl = getDbPullUrl();
+  const statusEl = $('#syncStatusText');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(pullUrl, { cache: 'no-store', signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data || !data.success) throw new Error((data && data.error) || 'Invalid DB response');
+
+    const serverEmps = Array.isArray(data.employees) ? data.employees : [];
+    const serverAtt = Array.isArray(data.attendance) ? data.attendance : [];
+
+    if (silent && serverEmps.length === 0 && serverAtt.length === 0 && (employees.length > 0 || attendance.length > 0)) {
+      if (statusEl) statusEl.textContent = `⚠️ Server returned empty — kept local (${employees.length} emp, ${attendance.length} rec)`;
+      return;
+    }
+
+    const localDeleted = getDeletedIds();
+    const serverDeleted = Array.isArray(data.deletedIds) ? data.deletedIds : [];
+    const mergedDeleted = [...new Set([...localDeleted, ...serverDeleted])];
+    localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify(mergedDeleted));
+    const deletedSet = new Set(mergedDeleted);
+
+    const cleanEmps = serverEmps.filter(e => e && !deletedSet.has(e.id));
+    const cleanAtt = serverAtt.filter(a => a && !deletedSet.has(a.empId));
+
+    const existingEmps = await dbGetAll('employees');
+    const cleanEmpIds = new Set(cleanEmps.map(e => e.id));
+    for (const oldEmp of existingEmps) {
+      if (!cleanEmpIds.has(oldEmp.id)) await dbDel('employees', oldEmp.id);
+    }
+    for (const emp of cleanEmps) {
+      await dbPut('employees', emp);
+    }
+
+    const existingAtt = await dbGetAll('attendance');
+    const cleanAttIds = new Set(cleanAtt.map(a => a.id));
+    for (const oldRec of existingAtt) {
+      if (!cleanAttIds.has(oldRec.id)) await dbDel('attendance', oldRec.id);
+    }
+    for (const rec of cleanAtt) {
+      await dbPut('attendance', rec);
+    }
+
+    employees = cleanEmps;
+    attendance = cleanAtt;
+    initialPullCompleted = true;
+    if (editingEmpId && deletedSet.has(editingEmpId)) exitEditMode(false);
+
+    saveLocalBackup();
+    refreshEmpTable();
+    refreshAttSelectors();
+    updateDbStatus();
+    if ($('#view-records').classList.contains('active')) renderRecords();
+
+    const nowStr = new Date().toLocaleTimeString();
+    if (statusEl) {
+      statusEl.textContent = `⬇️ Synced from server at ${nowStr} (${employees.length} emp, ${attendance.length} rec)`;
+    }
+    if (!silent) toast(`⬇️ Synced (${employees.length} emp, ${attendance.length} rec)`, 'ok');
+  } catch (e) {
+    clearTimeout(timer);
+    const msg = e.name === 'AbortError' ? 'Request timed out (8s)' : e.message;
+    if (statusEl) statusEl.textContent = `⚠️ Pull failed (using local): ${msg}`;
+    if (!silent) toast('❌ Pull failed: ' + msg, 'err');
+  }
+}
+
+setInterval(() => syncToServer(true, false, false), 30000);
+
+/* =========================================================
+   INIT
+   ========================================================= */
+(async function init(){
+  const urlInput = $('#serverUrlInput');
+  urlInput.value = getServerUrl();
+  urlInput.onchange = () => {
+    const val = normalizeServerUrl(urlInput.value);
+    urlInput.value = val;
+    localStorage.setItem(URL_STORAGE_KEY, val);
+    pullFromServer(false);
+  };
+
+  const passInput = $('#newAdminPassInput');
+  if (passInput) {
+    passInput.value = getAdminPassword();
+  }
+
+  try{ await openDB(); }catch(e){ return toast('DB error','err'); }
+  employees=await dbGetAll('employees');
+  attendance=await dbGetAll('attendance');
+
+  if(employees.length === 0) {
+    try {
+      const backup = localStorage.getItem(LS_KEY);
+      if(backup) {
+        const data = JSON.parse(backup);
+        if(data.employees && data.employees.length > 0) {
+          for(const emp of data.employees) await dbPut('employees',emp);
+          for(const a of data.attendance||[]) await dbPut('attendance',a);
+          employees = data.employees; attendance = data.attendance || [];
+          toast('✅ Restored previous employees', 'ok');
+        }
+      }
+    } catch(e) {}
+  }
+
+  const deletedSet = new Set(getDeletedIds());
+  if (deletedSet.size > 0) {
+    for (const emp of [...employees]) {
+      if (deletedSet.has(emp.id)) await dbDel('employees', emp.id);
+    }
+    for (const rec of [...attendance]) {
+      if (deletedSet.has(rec.empId)) await dbDel('attendance', rec.id);
+    }
+    employees = employees.filter(e => !deletedSet.has(e.id));
+    attendance = attendance.filter(a => !deletedSet.has(a.empId));
+    saveLocalBackup();
+  }
+
+  if (employees.length > 0 || attendance.length > 0) {
+    initialPullCompleted = true;
+  }
+
+  dbInitialized = true;
+  refreshEmpTable(); refreshAttSelectors(); updateSaveState(); updateDbStatus();
+
+  await pullFromServer(true);
+
+  try{
+    await Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_BASE),
+      faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_BASE),
+      faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_BASE)
+    ]);
+    modelsReady=true;
+    $('#modelStatus').textContent='✅ AI Ready';
+    $('#modelStatus').classList.add('ready');
+    maybeAutoOpenCameras();
+  }catch(e){
+    $('#modelStatus').textContent='❌ AI Failed: '+e.message;
+  }
+})();
+
+/* =========================================================
+   TABS
+   ========================================================= */
+$$('.tab').forEach(t=>t.onclick=()=>{
+  $$('.tab').forEach(x=>x.classList.remove('active'));
+  $$('.view').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  $('#view-'+t.dataset.tab).classList.add('active');
+  if(t.dataset.tab==='records')renderRecords();
+  if(t.dataset.tab==='attendance'){
+    refreshAttSelectors();
+    renderAttGrid();
+    if($('#attAutoDetect').checked && !attRunning && modelsReady) startAttCamera(true);
+  }
+  if(t.dataset.tab==='register'){
+    if($('#regAutoDetect').checked && !regRunning && modelsReady) startRegCamera(true);
+  }
+});
+
+/* =========================================================
+   REGISTER TAB
+   ========================================================= */
+$('#btnSync').onclick = () => syncToServer(false, true, true);
+$('#btnPull').onclick = () => pullFromServer(false);
+
+function setRegButtonState(running) {
+  const btn = $('#regStart');
+  if (running) {
+    btn.textContent = '⏹ Stop Camera';
+    btn.classList.remove('primary');
+    btn.classList.add('danger');
+    btn.disabled = false;
+    $('#regCapture').disabled = false;
+    $('#regPlaceholder').style.display = 'none';
+  } else {
+    btn.textContent = 'Start Camera';
+    btn.classList.remove('danger');
+    btn.classList.add('primary');
+    btn.disabled = false;
+    $('#regCapture').disabled = true;
+    $('#regPlaceholder').style.display = 'flex';
+    const c = $('#regCanvas');
+    c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  }
+}
+
+async function startRegCamera(silent = false) {
+  if (regRunning || regStream) return;
+  if (!modelsReady) {
+    if (!silent) toast('AI still loading', 'err');
+    return;
+  }
+  try {
+    regStream = await navigator.mediaDevices.getUserMedia(SMOOTH_CAMERA_CONSTRAINTS);
+    $('#regVideo').srcObject = regStream;
+    await $('#regVideo').play();
+    regRunning = true;
+    setRegButtonState(true);
+    startTracerLoop('reg', $('#regVideo'), $('#regCanvas'), () => regRunning && $('#regAutoDetect').checked);
+    if ($('#regAutoDetect').checked) {
+      scanRegFrame();
+    }
+  } catch (e) {
+    stopRegCamera();
+    if (!silent) alert('Camera error: ' + e.message);
+  }
+}
+
+function stopRegCamera() {
+  regRunning = false;
+  regDetectPending = false;
+  clearTracer('reg');
+  if (regStream) {
+    regStream.getTracks().forEach(t => t.stop());
+    regStream = null;
+  }
+  $('#regVideo').srcObject = null;
+  setRegButtonState(false);
+}
+
+$('#regStart').onclick = async () => {
+  if (regRunning) {
+    stopRegCamera();
+  } else {
+    await startRegCamera(false);
+  }
+};
+
+$('#regAutoDetect').onchange = () => {
+  if ($('#regAutoDetect').checked) {
+    if (!regRunning) {
+      startRegCamera(false);
+    } else {
+      startTracerLoop('reg', $('#regVideo'), $('#regCanvas'), () => regRunning && $('#regAutoDetect').checked);
+      scanRegFrame();
+    }
+  } else {
+    clearTracer('reg');
+    const c = $('#regCanvas');
+    c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  }
+};
+
+function renderCroppedFaceDataUrl(v, det) {
+  const maxW = 320;
+  const scale = v.videoWidth > maxW ? maxW / v.videoWidth : 1;
+  const c = document.createElement('canvas');
+  c.width = Math.round(v.videoWidth * scale);
+  c.height = Math.round(v.videoHeight * scale);
+  const ctx = c.getContext('2d');
+
+  ctx.filter = 'blur(10px) brightness(0.75)';
+  ctx.drawImage(v, 0, 0, c.width, c.height);
+  ctx.filter = 'none';
+
+  const box = det.detection.box;
+  const padVal = 0.4;
+  const sx = Math.max(0, (box.x - box.width * padVal) * scale);
+  const sy = Math.max(0, (box.y - box.height * padVal) * scale);
+  const sw = Math.min(c.width - sx, box.width * (1 + padVal * 2) * scale);
+  const sh = Math.min(c.height - sy, box.height * (1 + padVal * 2) * scale);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(sx + sw / 2, sy + sh / 2, Math.max(sw, sh) / 2, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.drawImage(v,
+    Math.max(0, box.x - box.width * padVal),
+    Math.max(0, box.y - box.height * padVal),
+    box.width * (1 + padVal * 2),
+    box.height * (1 + padVal * 2),
+    sx, sy, sw, sh);
+  ctx.restore();
+
+  return c.toDataURL('image/jpeg', 0.6);
+}
+
+function checkDuplicateRegisteredFace(det, v) {
+  const desc = Array.from(det.descriptor);
+  const rawM = bestMatch(desc);
+  if (rawM.matched && rawM.emp && rawM.dist < 0.46) {
+    if (isAdminMode && editingEmpId && rawM.emp.id.toLowerCase() === editingEmpId.toLowerCase()) {
+      return false;
+    }
+    const fallbackSnap = renderCroppedFaceDataUrl(v, det);
+    $('#regAutoDetect').checked = false;
+    stopRegCamera();
+    showAlreadyRegisteredPopup(rawM.emp, fallbackSnap);
+    return true;
+  }
+  return false;
+}
+
+async function captureRegPhoto(det, isAuto = false) {
+  const v = $('#regVideo');
+  if (!v || v.readyState < 2 || !det) return false;
+
+  if (checkDuplicateRegisteredFace(det, v)) {
+    return false;
+  }
+
+  const dataURL = renderCroppedFaceDataUrl(v, det);
+  regPhotos.push(dataURL);
+  regDescriptors.push(Array.from(det.descriptor));
+
+  renderRegPhotoList();
+  updateSaveState();
+
+  $('#regFlash').classList.add('on');
+  setTimeout(() => $('#regFlash').classList.remove('on'), 100);
+  toast(`${isAuto ? '🤖 Auto ' : '📸 '}Photo ${regPhotos.length} saved ✓`, 'ok');
+  return true;
+}
+
+$('#regCapture').onclick = async () => {
+  const v = $('#regVideo');
+  if (v.readyState < 2) return;
+  $('#regCapture').disabled = true;
+
+  try {
+    const det = await faceapi.detectSingleFace(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 256, scoreThreshold: 0.35 }))
+                           .withFaceLandmarks().withFaceDescriptor();
+
+    if (!det) {
+      toast('❌ No face detected! Move closer.', 'err');
+      $('#regCapture').disabled = !regRunning;
+      return;
+    }
+
+    await captureRegPhoto(det, false);
+  } catch (err) {
+    toast('Capture error', 'err');
+  }
+
+  $('#regCapture').disabled = !regRunning;
+};
+
+async function scanRegFrame() {
+  if (!regRunning || !$('#regAutoDetect').checked) return;
+  const v = $('#regVideo');
+
+  if (v.readyState >= 2 && modelsReady && !regDetectPending && performance.now() - lastRegDetectTime > 450) {
+    regDetectPending = true;
+    lastRegDetectTime = performance.now();
+
+    try {
+      const det = await faceapi.detectSingleFace(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 256, scoreThreshold: 0.35 }))
+                             .withFaceLandmarks().withFaceDescriptor();
+
+      if (det) {
+        if (checkDuplicateRegisteredFace(det, v)) {
+          regDetectPending = false;
+          return;
+        }
+
+        const bb = det.detection.box;
+        setTracerTarget('reg', bb, '#3b82f6');
+
+        const nowMs = performance.now();
+        if (nowMs - lastRegAutoSnapTime > 1100) {
+          lastRegAutoSnapTime = nowMs;
+          await captureRegPhoto(det, true);
+        }
+      } else {
+        setTracerTarget('reg', null);
+      }
+    } catch (_) {}
+
+    regDetectPending = false;
+  }
+
+  if (regRunning && $('#regAutoDetect').checked) {
+    requestAnimationFrame(scanRegFrame);
+  }
+}
+
+function renderRegPhotoList(){
+  const box=$('#regPhotos');
+  if(!regPhotos.length){ box.innerHTML='<div class="empty">Photos appear here</div>'; return; }
+  box.innerHTML=regPhotos.map((p,idx)=>`
+    <div class="thumb">
+      <img src="${p}" alt="Photo ${idx+1}">
+      <button type="button" class="del-photo" data-pidx="${idx}" title="Remove photo ${idx+1}">✕</button>
+      <span class="tag ok">#${idx+1}</span>
+    </div>`).join('');
+
+  box.querySelectorAll('.del-photo').forEach(btn=>{
+    btn.onclick=(e)=>{
+      e.stopPropagation();
+      const idx = Number(btn.dataset.pidx);
+      if (idx < 0 || idx >= regPhotos.length) return;
+      regPhotos.splice(idx, 1);
+      if (Array.isArray(regDescriptors) && idx < regDescriptors.length) {
+        regDescriptors.splice(idx, 1);
+      }
+      renderRegPhotoList();
+      updateSaveState();
+      toast(`🗑 Removed photo #${idx + 1}`, 'ok');
+    };
+  });
+}
+
+function updateSaveState(){
+  const n=regPhotos.length;
+  $('#regCount').textContent=`${n} photo(s) ${n<5?'(need 5+)':'✓'}`;
+  const ok=n>=5 && $('#empName').value.trim();
+  $('#saveEmp').disabled=!ok;
+}
+$('#empName').oninput=()=>{
+  if (isAdminMode && isGeneralAdminName($('#empName').value)) {
+    $('#empIsAdmin').checked = true;
+  }
+  updateSaveState();
+};
+$('#empId').oninput=()=>{
+  if(editingEmpId && $('#empId').value.trim() !== editingEmpId){
+    exitEditMode(false);
+  }
+  updateSaveState();
+};
+
+$('#saveEmp').onclick=async()=>{
+  const name=$('#empName').value.trim();
+  let id=$('#empId').value.trim();
+  const dept=$('#empDept').value.trim();
+
+  if(!name) return toast('Name required','err');
+  if(regPhotos.length < 5) return toast('Need 5+ photos','err');
+
+  if(!id) {
+    do {
+      id = 'EMP-' + Math.floor(1000 + Math.random() * 9000);
+    } while (employees.some(e => e.id.toLowerCase() === id.toLowerCase()));
+    $('#empId').value = id;
+  }
+
+  const existingEmp = employees.find(e => e.id.toLowerCase() === id.toLowerCase());
+  const isEditing = Boolean(isAdminMode && editingEmpId && editingEmpId.toLowerCase() === id.toLowerCase() && existingEmp);
+
+  if (!isEditing && existingEmp) {
+    toast(`❌ ID "${id}" already exists (${existingEmp.name})!`, 'err');
+    alert(`⚠️ Duplicate Employee ID!\n\nID "${id}" is already assigned to "${existingEmp.name}".\nPlease enter a different Employee ID.`);
+    $('#empId').focus();
+    $('#empId').select();
+    return;
+  }
+
+  if (!isAdminMode && isGeneralAdminName(name)) {
+    toast('🔒 Unlock Admin Mode to register the Admin profile', 'err');
+    openAdminAuthModal('Unlock Admin Mode to register ' + name);
+    return;
+  }
+
+  const grantAdmin = isAdminMode
+    ? ($('#empIsAdmin').checked || isGeneralAdminName(name))
+    : false;
+
+  const nowIso = new Date().toISOString();
+
+  const emp = {
+    id: String(id),
+    name: String(name),
+    dept: String(dept),
+    isAdmin: grantAdmin,
+    photos: regPhotos.slice(),
+    descriptors: regDescriptors.slice(),
+    createdAt: isEditing ? (existingEmp.createdAt || nowIso) : nowIso,
+    updatedAt: nowIso
+  };
+
+  try {
+    await dbPut('employees', emp);
+    removeDeletedId(emp.id);
+
+    if(isEditing) {
+      const index = employees.findIndex(e => e.id.toLowerCase() === id.toLowerCase());
+      employees[index] = emp;
+      toast('✅ Employee updated','ok');
+    } else {
+      employees.push(emp);
+      toast('✅ Employee saved','ok');
+    }
+
+    saveLocalBackup();
+    exitEditMode(true);
+    refreshEmpTable();
+    refreshAttSelectors();
+    updateDbStatus();
+    await syncToServer(true, true, false);
+
+  } catch(e) {
+    console.error("Save Error:", e);
+    toast('❌ Save Failed: '+e.message, 'err');
+  }
+};
+
+$('#resetEmp').onclick=()=>{
+  exitEditMode(true);
+};
+
+function refreshEmpTable(){
+  const tb=$('#empTable tbody');tb.innerHTML='';
+  if(!employees.length) {
+    tb.innerHTML='<tr><td colspan="5" class="muted" style="text-align:center;padding:14px">No employees yet</td></tr>';
+    return;
+  }
+
+  employees.forEach(e=>{
+    const adminTag = isEmployeeAdmin(e) ? '<span class="badge admin">ADMIN</span>' : '';
+    tb.insertAdjacentHTML('beforeend',`
+      <tr>
+        <td>${e.name}${adminTag}</td><td><span class="badge">${e.id}</span></td>
+        <td>${e.dept||'-'}</td><td>${e.photos.length}</td>
+        <td>
+          <div class="action-btns">
+            <button class="btn-icon" data-edit="${e.id}" style="background:var(--accent)">✎</button>
+            <button class="btn-icon danger" data-del="${e.id}">🗑</button>
+          </div>
+        </td>
+      </tr>`);
+  });
+
+  tb.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick=()=>requestAdminDeleteEmployee(b.dataset.del);
+  });
+
+  tb.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+    const emp = employees.find(x => x.id === b.dataset.edit);
+    if(!emp) return;
+    requestAdminEditEmployee(emp);
+  });
+}
+
+/* =========================================================
+   ATTENDANCE / SEARCH TAB
+   ========================================================= */
+function refreshAttSelectors(){
+  const sel=$('#attEmpSelect');
+  const prevEmp=sel.value;
+  sel.innerHTML='<option value="">— employee —</option>';
+  employees.forEach(e=>sel.insertAdjacentHTML('beforeend',`<option value="${e.id}">${e.name}</option>`));
+  if(prevEmp && employees.some(e=>e.id===prevEmp)) sel.value=prevEmp;
+
+  const mSel=$('#attMonthSelect');
+  const prevMonth=mSel.value;
+  const months=new Set(attendance.map(a=>a.month));
+  months.add(ym());
+  mSel.innerHTML=[...months].sort().reverse().map(m=>`<option value="${m}">${m}</option>`).join('');
+  if(prevMonth && months.has(prevMonth)) mSel.value=prevMonth;
+}
+$('#attEmpSelect').onchange=renderAttGrid;
+$('#attMonthSelect').onchange=renderAttGrid;
+
+$('#prevMonth').onclick=()=>{
+  const mSel=$('#attMonthSelect');
+  if(mSel.selectedIndex < mSel.options.length - 1){
+    mSel.selectedIndex++;
+    renderAttGrid();
+  }
+};
+$('#nextMonth').onclick=()=>{
+  const mSel=$('#attMonthSelect');
+  if(mSel.selectedIndex > 0){
+    mSel.selectedIndex--;
+    renderAttGrid();
+  }
+};
+
+async function startAttCamera(silent = false) {
+  if (attRunning || attStream) return;
+  if (!modelsReady) {
+    if (!silent) toast('AI still loading', 'err');
+    return;
+  }
+  try {
+    attStream = await navigator.mediaDevices.getUserMedia(SMOOTH_CAMERA_CONSTRAINTS);
+    $('#attVideo').srcObject = attStream;
+    await $('#attVideo').play();
+    $('#attPlaceholder').style.display = 'none';
+    attRunning = true;
+    $('#attStart').disabled = true;
+    $('#attStop').disabled = false;
+    overrideActive = false;
+    candidateBuffer.empId = null;
+    candidateBuffer.count = 0;
+    candidateBuffer.lastStableEmp = null;
+    startTracerLoop('att', $('#attVideo'), $('#attCanvas'), () => attRunning);
+    scanAttFrame();
+  } catch (e) {
+    stopAttCamera();
+    if (!silent) alert('Camera error: ' + e.message);
+  }
+}
+
+function stopAttCamera() {
+  if (attStream) { attStream.getTracks().forEach(t => t.stop()); attStream = null; }
+  attRunning = false;
+  recogPending = false;
+  candidateBuffer.empId = null;
+  candidateBuffer.count = 0;
+  candidateBuffer.lastStableEmp = null;
+  clearTracer('att');
+  $('#attVideo').srcObject = null;
+  $('#attStart').disabled = false; $('#attStop').disabled = true;
+  $('#attPlaceholder').style.display = 'flex';
+  $('#recogBox').className = 'recog'; $('#recogBox').textContent = 'No face detected.';
+  $('#actionRow').style.display = 'none';
+  $('#btnOverride').style.display = 'none';
+  overrideActive = false;
+  const c = $('#attCanvas'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
+}
+
+$('#attStart').onclick = () => startAttCamera(false);
+$('#attStop').onclick = stopAttCamera;
+
+$('#attAutoDetect').onchange = () => {
+  if ($('#attAutoDetect').checked) {
+    if (!attRunning) {
+      startAttCamera(false);
+    } else {
+      scanAttFrame();
+    }
+  }
+};
+
+$('#btnOverride').onclick=()=>{
+  if(!selectedForAction) return;
+  if(confirm('🚨 WARNING: This will unlock the buttons so you can override the recorded time. Are you sure?')){
+    overrideActive = true;
+    updateAttendanceButtons();
+    toast('Override active. You may punch again.','err');
+  }
+};
+
+let lastRecogTime=0;
+async function scanAttFrame(){
+  if(!attRunning) return;
+  const v=$('#attVideo');
+
+  if(v.readyState >= 2 && modelsReady && !recogPending && performance.now() - lastRecogTime > 420) {
+    recogPending = true;
+    lastRecogTime = performance.now();
+
+    try {
+      const det = await faceapi.detectSingleFace(v, new faceapi.TinyFaceDetectorOptions({inputSize: 256, scoreThreshold: 0.35}))
+                             .withFaceLandmarks().withFaceDescriptor();
+
+      const box = $('#recogBox');
+
+      if(det){
+        const bb = det.detection.box;
+        const rawM = bestMatch(Array.from(det.descriptor));
+        const st = stabilizeRecognition(rawM);
+
+        if(st.matched && st.emp){
+          setTracerTarget('att', bb, '#22c55e', st.emp.name);
+          box.className='recog match';
+          box.innerHTML=`✅ <b>${st.emp.name}</b> (${st.emp.id})<br><span class="muted">${st.pending ? 'Stabilizing match…' : 'Face matched'}</span>`;
+          $('#actionRow').style.display='flex';
+
+          if(!selectedForAction || selectedForAction.id !== st.emp.id){
+            overrideActive = false;
+          }
+
+          selectedForAction = st.emp;
+          if ($('#attEmpSelect').value !== st.emp.id) {
+            $('#attEmpSelect').value = st.emp.id;
+            renderAttGrid();
+          }
+          updateAttendanceButtons();
+        } else if (st.pending) {
+          setTracerTarget('att', bb, '#f59e0b', 'Verifying…');
+          box.className='recog unknown';
+          box.textContent='⏳ Verifying face during motion…';
+        } else {
+          setTracerTarget('att', bb, '#f59e0b', 'Unknown');
+          box.className='recog unknown';
+          box.textContent='⚠️ Unknown Face';
+          $('#actionRow').style.display='none';
+          selectedForAction = null;
+        }
+      } else {
+        setTracerTarget('att', null);
+        if (!candidateBuffer.lastStableEmp || (performance.now() - candidateBuffer.lastStableTime) >= 400) {
+          box.className='recog';
+          box.textContent='No face detected.';
+          $('#actionRow').style.display='none';
+          selectedForAction = null;
+        }
+      }
+    } catch(e){}
+
+    recogPending = false;
+  }
+  requestAnimationFrame(scanAttFrame);
+}
+
+function updateAttendanceButtons(){
+  if(!selectedForAction) return;
+  const today = isoDate();
+  const rec = attendance.find(a => a.empId === selectedForAction.id && a.date === today);
+
+  const btnIn = $('#btnCheckIn');
+  const btnOut = $('#btnCheckOut');
+  const btnOverride = $('#btnOverride');
+
+  if(overrideActive) {
+    btnIn.disabled = false;
+    btnOut.disabled = false;
+    btnOverride.style.display = 'none';
+    return;
+  }
+
+  let locked = false;
+
+  if(rec) {
+    if(rec.checkIn) {
+      btnIn.disabled = true;
+      locked = true;
+    } else {
+      btnIn.disabled = false;
+    }
+
+    if(rec.checkOut) {
+      btnOut.disabled = true;
+      locked = true;
+    } else {
+      btnOut.disabled = false;
+    }
+  } else {
+    btnIn.disabled = false;
+    btnOut.disabled = false;
+  }
+
+  btnOverride.style.display = locked ? 'block' : 'none';
+}
+
+/* =========================================================
+   PUNCH ACTIONS
+   ========================================================= */
+$('#btnCheckIn').onclick=()=>markPunch('in');
+$('#btnCheckOut').onclick=()=>markPunch('out');
+
+async function markPunch(kind){
+  if(!selectedForAction)return;
+  const now=new Date();
+  const date=isoDate(now),month=ym(now);
+  const time=pad(now.getHours())+':'+pad(now.getMinutes());
+  const id=`${selectedForAction.id}|${date}`;
+
+  let idx = attendance.findIndex(a=>a.id===id);
+  let rec = idx !== -1
+    ? { ...attendance[idx] }
+    : { id, empId:selectedForAction.id, date, month, checkIn:null, checkOut:null };
+
+  if(kind==='in') rec.checkIn=time; else rec.checkOut=time;
+  rec.updatedAt = now.toISOString();
+
+  if(idx !== -1) attendance[idx] = rec;
+  else attendance.push(rec);
+
+  await dbPut('attendance',rec);
+  saveLocalBackup();
+  updateDbStatus();
+
+  toast(`✅ Saved: ${kind==='in'?'In':'Out'} @ ${time}`,'ok');
+  renderAttGrid();
+
+  overrideActive = false;
+  updateAttendanceButtons();
+
+  syncToServer(true, false, false);
+}
+
+function renderAttGrid(){
+  const empId=$('#attEmpSelect').value;
+  const month=$('#attMonthSelect').value;
+  const wrap=$('#attGridWrap'),kpi=$('#attKpi');
+  if(!empId||!month){ wrap.innerHTML='<p class="muted" style="padding:10px">Choose employee & month.</p>'; kpi.innerHTML=''; return; }
+
+  const [y,m]=month.split('-').map(Number);
+  const daysInMonth=new Date(y,m,0).getDate();
+  let presentDays=0,inCount=0,outCount=0;
+
+  let html=`<table><thead><tr><th>Day</th><th>Date</th><th>In</th><th>Out</th><th>Status</th></tr></thead><tbody>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const date=`${month}-${pad(d)}`;
+    const rec=attendance.find(a=>a.empId===empId&&a.date===date);
+    let status='—',cls='';
+    if(rec){
+      if(rec.checkIn)inCount++;
+      if(rec.checkOut)outCount++;
+      if(rec.checkIn&&rec.checkOut){status='Complete';cls='both';presentDays++;}
+      else if(rec.checkIn){status='In only';cls='in';}
+      else if(rec.checkOut){status='Out only';cls='out';}
+    }
+    const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(y,m-1,d).getDay()];
+    html+=`<tr><td>${d} <span class="muted">${wd}</span></td><td>${date}</td>
+      <td class="att-cell ${cls}">${rec?.checkIn||'—'}</td>
+      <td class="att-cell ${cls}">${rec?.checkOut||'—'}</td><td>${status}</td></tr>`;
+  }
+  html+=`</tbody></table>`; wrap.innerHTML=html;
+
+  const emp=employees.find(e=>e.id===empId);
+  kpi.innerHTML=`
+    <div>Employee<b>${emp?emp.name.split(' ')[0]:'?'}</b></div>
+    <div>Month<b>${month}</b></div>
+    <div>Check-ins<b>${inCount}</b></div>
+    <div>Check-outs<b>${outCount}</b></div>
+    <div>Full days<b>${presentDays}</b></div>`;
+}
+
+/* =========================================================
+   RECORDS TAB
+   ========================================================= */
+function renderRecords(){
+  const mSel=$('#recMonthSelect'),prev=mSel.value;
+  const months=new Set(attendance.map(a=>a.month));
+  months.add(ym());
+  mSel.innerHTML='<option value="">All months</option>'+[...months].sort().reverse().map(m=>`<option value="${m}">${m}</option>`).join('');
+  if(prev)mSel.value=prev;
+
+  const q=($('#searchBox').value||'').toLowerCase().trim();
+  const filterMonth=mSel.value;
+  const rows=[];
+
+  employees.forEach(emp=>{
+    const empRecs=attendance.filter(a=>a.empId===emp.id&&(!filterMonth||a.month===filterMonth));
+    const byMonth={};
+    empRecs.forEach(a=>{
+      byMonth[a.month] ||= {in:0,out:0,full:0};
+      if(a.checkIn)byMonth[a.month].in++;
+      if(a.checkOut)byMonth[a.month].out++;
+      if(a.checkIn&&a.checkOut)byMonth[a.month].full++;
+    });
+    Object.entries(byMonth).forEach(([month,agg])=>rows.push({emp,month,...agg}));
+  });
+
+  const filtered=rows.filter(r=>!q||(r.emp.name+' '+r.emp.id+' '+(r.emp.dept||'')+' '+r.month).toLowerCase().includes(q));
+  const thead=$('#recTable thead');
+  thead.innerHTML='<tr><th>Name</th><th>ID</th><th>Dept</th><th>Month</th><th>In</th><th>Out</th><th>Full Days</th></tr>';
+  const tbody=$('#recTable tbody');
+  tbody.innerHTML=filtered.length?filtered.map(r=>`<tr>
+    <td>${r.emp.name}</td><td><span class="badge">${r.emp.id}</span></td>
+    <td>${r.emp.dept||'-'}</td><td>${r.month}</td><td>${r.in}</td><td>${r.out}</td><td>${r.full}</td>
+  </tr>`).join('') : `<tr><td colspan="7" class="muted" style="text-align:center">No records</td></tr>`;
+}
+$('#searchBox').oninput=renderRecords;
+$('#recMonthSelect').onchange=renderRecords;
+$('#refreshRec').onclick=async()=>{await pullFromServer(false);renderRecords();};
+
+$('#exportAll').onclick=()=>{
+  const blob=new Blob([JSON.stringify({employees,attendance,deletedIds:getDeletedIds()})],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='backup.json'; a.click();
+};
+$('#importBtn').onclick=()=>$('#importFile').click();
+$('#importFile').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const data=JSON.parse(await f.text());
+  for(const emp of data.employees||[]){
+    removeDeletedId(emp.id);
+    await dbPut('employees',emp);
+  }
+  for(const a of data.attendance||[])await dbPut('attendance',a);
+  employees=data.employees||[]; attendance=data.attendance||[];
+  initialPullCompleted = true;
+  exitEditMode(false);
+  saveLocalBackup(); await syncToServer(true, true, false);
+  refreshEmpTable();refreshAttSelectors();updateDbStatus();toast('Imported & pushed','ok');
+};
+</script>
+</body>
+</html>
