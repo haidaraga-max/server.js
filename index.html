@@ -595,10 +595,9 @@
 /* =========================================================
    CONFIGURATION (SERVER SYNC + FORCE DELETE)
    ========================================================= */
-const DEFAULT_HOST = (window.location.hostname && window.location.protocol.startsWith('http'))
-  ? window.location.hostname
-  : '127.0.0.1';
-const DEFAULT_SERVER_URL = `http://${DEFAULT_HOST}:3000/api/full-sync`;
+const DEFAULT_SERVER_URL = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+  ? `${window.location.origin}/api/full-sync`
+  : 'https://server-js-agd7.onrender.com/api/full-sync';
 const URL_STORAGE_KEY = 'empFaceServerUrl';
 const DELETED_STORAGE_KEY = 'empFaceDeletedIds';
 const ADMIN_PASS_KEY = 'empFaceAdminPass';
@@ -628,7 +627,17 @@ function normalizeServerUrl(raw) {
 }
 
 function getServerUrl() {
-  return normalizeServerUrl(localStorage.getItem(URL_STORAGE_KEY) || DEFAULT_SERVER_URL);
+  const saved = localStorage.getItem(URL_STORAGE_KEY);
+  // Ignore stale localhost/port 3000 URLs on the online site.
+  if (saved && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    try {
+      const u = new URL(normalizeServerUrl(saved));
+      if (u.hostname === 'localhost' || u.hostname === '127.0.0.1' || (u.hostname === window.location.hostname && u.protocol !== window.location.protocol)) {
+        return DEFAULT_SERVER_URL;
+      }
+    } catch (_) { return DEFAULT_SERVER_URL; }
+  }
+  return normalizeServerUrl(saved || DEFAULT_SERVER_URL);
 }
 
 function getDbPullUrl() {
@@ -1264,7 +1273,7 @@ async function syncToServer(silent = true, includeEmployees = true, includeDelet
 
   async function postJson(payload) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    const timer = setTimeout(() => controller.abort(), 90000);
     try {
       const res = await fetch(url, {
         method: 'POST',
@@ -1329,7 +1338,7 @@ async function syncToServer(silent = true, includeEmployees = true, includeDelet
       }
       if (!silent) toast(`✅ Server has ${srvEmp} emp, ${srvAtt} rec`, 'ok');
     } catch (e) {
-      const msg = e.name === 'AbortError' ? 'Request timed out (12s)' : e.message;
+      const msg = e.name === 'AbortError' ? 'Request timed out (90s)' : e.message;
       if (statusEl) statusEl.textContent = `⚠️ Push failed: ${msg}`;
       if (!silent) toast('❌ Push failed: ' + msg, 'err');
       break;
@@ -1347,7 +1356,7 @@ async function pullFromServer(silent = true) {
   const statusEl = $('#syncStatusText');
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 90000);
 
   try {
     const res = await fetch(pullUrl, { cache: 'no-store', signal: controller.signal });
@@ -1409,7 +1418,7 @@ async function pullFromServer(silent = true) {
     if (!silent) toast(`⬇️ Synced (${employees.length} emp, ${attendance.length} rec)`, 'ok');
   } catch (e) {
     clearTimeout(timer);
-    const msg = e.name === 'AbortError' ? 'Request timed out (8s)' : e.message;
+    const msg = e.name === 'AbortError' ? 'Request timed out (90s)' : e.message;
     if (statusEl) statusEl.textContent = `⚠️ Pull failed (using local): ${msg}`;
     if (!silent) toast('❌ Pull failed: ' + msg, 'err');
   }
